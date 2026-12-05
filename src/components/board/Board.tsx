@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { Keycap } from '../keycap/Keycap'
 import { batchShortcut } from '../../lib/commands/shortcuts'
+import { hasPrimaryModifier, type ResolvedPlatform } from '../../lib/keycodes/platform'
 import { describeBinding, type DescribeContext } from '../../lib/legend/describe'
 import type { PhysicalLayout } from '../../lib/layout'
 import type { Binding, Combo, PhysicalKey } from '../../lib/zmk/types'
@@ -79,14 +80,22 @@ export interface BoardProps {
   onKeyContextMenu?(index: number, x: number, y: number): void
   /** Copy, paste, cut or clear from the keyboard, while the board owns focus. */
   onBatchCommand?(command: BatchCommand): void
+  /** Which modifier is primary (Command on a Mac, Control elsewhere); either when absent. */
+  platform?: ResolvedPlatform
 }
 
-/** Shift wins over Cmd/Ctrl, so Shift+Cmd+click extends a range. */
-function modifierOf(event?: MouseEvent<HTMLElement>): SelectModifier | undefined {
+/**
+ * Shift wins over Cmd/Ctrl, so Shift+Cmd+click extends a range. Toggling uses Command on a Mac
+ * and Control elsewhere; with no platform, either.
+ */
+function modifierOf(
+  event: MouseEvent<HTMLElement> | undefined,
+  platform: ResolvedPlatform | undefined,
+): SelectModifier | undefined {
   if (!event) return undefined
   if (event.shiftKey) return 'range'
-  if (event.metaKey || event.ctrlKey) return 'toggle'
-  return undefined
+  const primary = platform ? hasPrimaryModifier(event, platform) : event.metaKey || event.ctrlKey
+  return primary ? 'toggle' : undefined
 }
 
 /** True for controls that own their own keyboard editing. */
@@ -231,6 +240,7 @@ export function Board({
   issueKeys = EMPTY_ISSUES,
   onSelectKey,
   onActivateKey,
+  platform,
   onKeyContextMenu,
   onBatchCommand,
 }: BoardProps) {
@@ -312,7 +322,8 @@ export function Board({
       !event.ctrlKey &&
       !event.altKey &&
       !event.shiftKey
-    const command = batchShortcut(event, boardFocused) ?? (plainDelete ? 'edit.clear' : null)
+    const command =
+      batchShortcut(event, boardFocused, platform) ?? (plainDelete ? 'edit.clear' : null)
     if (!command) return
     event.preventDefault()
     onBatchCommand(command)
@@ -346,7 +357,7 @@ export function Board({
             .filter(Boolean)
             .join('\n')
           const select = (event?: MouseEvent<HTMLButtonElement>) =>
-            onSelectKey(key.index, modifierOf(event))
+            onSelectKey(key.index, modifierOf(event, platform))
           return (
             <div
               key={key.index}

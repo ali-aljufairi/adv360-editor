@@ -41,6 +41,7 @@ import {
 } from '../../lib/keycodes/binding'
 import { rankEntries } from '../../lib/keycodes/fuzzy'
 import {
+  hasPrimaryModifier,
   resolvePlatform,
   type PlatformSetting,
   type ResolvedPlatform,
@@ -632,7 +633,7 @@ export function BindingPicker(props: BindingPickerProps) {
         if (event.altKey && /^Digit[1-4]$/.test(event.code)) {
           event.preventDefault()
           cycleMod(MOD_CHIPS[Number(event.code.slice(-1)) - 1])
-        } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'e') {
+        } else if (hasPrimaryModifier(event, platform) && event.key.toLowerCase() === 'e') {
           event.preventDefault()
           toggleAdvanced()
         }

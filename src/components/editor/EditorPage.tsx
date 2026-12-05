@@ -20,7 +20,7 @@ import { BindingPicker } from '../picker/BindingPicker'
 import { ThemePicker } from '../theme-picker/ThemePicker'
 import { CommandPalette } from '../command-palette/CommandPalette'
 import { buildCommands } from '../../lib/commands'
-import { resolvePlatform } from '../../lib/keycodes/platform'
+import { hasPrimaryModifier, resolvePlatform } from '../../lib/keycodes/platform'
 import { BehaviorsDrawer } from '../behaviors/BehaviorsDrawer'
 import { useTheme } from '../../lib/theme/ThemeProvider'
 import { useEditor } from '../../lib/editor-state'
@@ -127,6 +127,8 @@ export function EditorPage() {
   const profileContext = useActiveProfile()
   const { activeProfile } = profileContext
   const { settings, setPlatform, updateNavigation } = useSettings()
+  /** Command on a Mac, Control elsewhere: shortcuts and their labels follow this. */
+  const displayPlatform = resolvePlatform(settings.platform)
   const theme = useTheme()
   const narrow = useNarrow()
   const { model, layout, issues, activeLayer, selectedKey, profile, files } = editor
@@ -329,12 +331,18 @@ export function EditorPage() {
     },
   })
 
-  // ⌘K / Ctrl-K opens the command palette from anywhere.
+  // ⌘K on a Mac, Ctrl+K elsewhere, opens the command palette from anywhere. Control+K on a Mac
+  // is left alone (it is a text-editing key there).
   // Digits 1–9 pick a layer in the arrows and emacs schemes, but only when not typing.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (sync.phase === 'committing') return
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if (
+        hasPrimaryModifier(event, displayPlatform) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === 'k'
+      ) {
         event.preventDefault()
         setPaletteOpen(true)
         return
@@ -350,7 +358,7 @@ export function EditorPage() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [editor, layerCount, boardKeysOff, scheme, sync.phase])
+  }, [editor, layerCount, boardKeysOff, scheme, sync.phase, displayPlatform])
 
   const toggleCombos = () => {
     const next = !combosOn
@@ -419,7 +427,6 @@ export function EditorPage() {
     void sync.restore(sha)
   }
 
-  const displayPlatform = resolvePlatform(settings.platform)
   // Background re-checks replace the access object; a dismissed access problem stays dismissed
   // until its message changes.
   const accessKey = sync.access?.message ? `access:${sync.access.message}` : null
@@ -699,7 +706,9 @@ export function EditorPage() {
           <span
             aria-label={`Branch ${sync.source?.branch ?? activeProfile.branch}${sync.source ? ` at ${sync.source.headSha}` : ''}`}
             className="min-w-0 max-w-36 truncate font-mono text-[11px] text-muted max-sm:hidden"
-            title={sync.source ? `${sync.source.branch} @ ${sync.source.headSha}` : activeProfile.branch}
+            title={
+              sync.source ? `${sync.source.branch} @ ${sync.source.headSha}` : activeProfile.branch
+            }
           >
             {sync.source
               ? `${sync.source.branch} @ ${sync.source.headSha.slice(0, 7)}`
@@ -904,6 +913,7 @@ export function EditorPage() {
                     onActivateKey={canEdit ? openPicker : undefined}
                     onKeyContextMenu={canEdit ? openKeyMenu : undefined}
                     onBatchCommand={canEdit ? runBoardCommand : undefined}
+                    platform={displayPlatform}
                   />
                 </section>
               </>
@@ -1025,6 +1035,7 @@ export function EditorPage() {
               scheme={scheme}
               custom={custom}
               arrowsAlwaysOn={arrowsAlwaysOn}
+              platform={displayPlatform}
               onClose={closePanel}
             />
           ) : null}

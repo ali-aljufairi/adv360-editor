@@ -5,7 +5,11 @@ import { describeSequence } from '../../lib/navigation/keys'
 import { resolveBindings, type CustomBindings, type SchemeName } from '../../lib/navigation/schemes'
 import { NavigationSettings } from '../settings/NavigationSettings'
 import { SidePanel } from './SidePanel'
-import { isPlatformSetting, type PlatformSetting } from '../../lib/keycodes/platform'
+import {
+  isPlatformSetting,
+  type PlatformSetting,
+  type ResolvedPlatform,
+} from '../../lib/keycodes/platform'
 
 /** Props for a centred modal dialog. */
 export interface DialogProps {
@@ -101,6 +105,8 @@ export interface CheatSheetProps {
   scheme: SchemeName
   custom: CustomBindings
   arrowsAlwaysOn: boolean
+  /** Platform whose keys to list; both forms when absent. */
+  platform?: ResolvedPlatform
   onClose(): void
 }
 
@@ -109,8 +115,8 @@ export interface CheatSheetProps {
  * @param props - The active scheme and its custom sequences.
  * @returns The cheat-sheet dialog.
  */
-export function CheatSheet({ scheme, custom, arrowsAlwaysOn, onClose }: CheatSheetProps) {
-  const bindings = resolveBindings(scheme, custom, { arrowsAlwaysOn })
+export function CheatSheet({ scheme, custom, arrowsAlwaysOn, platform, onClose }: CheatSheetProps) {
+  const bindings = resolveBindings(scheme, custom, { arrowsAlwaysOn, platform })
   return (
     <SidePanel title="Keyboard shortcuts" onClose={onClose}>
       <div className="p-4">

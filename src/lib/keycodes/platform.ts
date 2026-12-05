@@ -55,3 +55,20 @@ export function shortcutModId(platform: ResolvedPlatform): 'LG' | 'LC' {
 export function isPlatformSetting(value: unknown): value is PlatformSetting {
   return (PLATFORM_NAMES as readonly unknown[]).includes(value)
 }
+
+/** The modifier fields a primary-shortcut check reads. */
+export interface ModifierState {
+  metaKey: boolean
+  ctrlKey: boolean
+}
+
+/**
+ * True when the platform's primary shortcut modifier is held, and only that one: Command on
+ * macOS, Control elsewhere. Control on a Mac is left to the system and the navigation scheme.
+ * @param event - The keyboard or mouse event.
+ * @param platform - The platform to follow.
+ * @returns Whether the event uses the primary modifier.
+ */
+export function hasPrimaryModifier(event: ModifierState, platform: ResolvedPlatform): boolean {
+  return platform === 'mac' ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+}

@@ -1,3 +1,4 @@
+import { resolvePlatform } from '../../lib/keycodes/platform'
 import {
   useEffect,
   useRef,
@@ -85,8 +86,10 @@ const textButton: CSSProperties = {
 export function NavigationSettings() {
   const { settings, updateNavigation, resetNavigation } = useSettings()
   const nav = settings.navigation
+  const platform = resolvePlatform(settings.platform)
   const effective: SchemeBindings = resolveBindings(nav.scheme, nav.custom, {
     arrowsAlwaysOn: nav.arrowsAlwaysOn,
+    platform,
   })
   const [recording, setRecording] = useState<Action | null>(null)
   const [heard, setHeard] = useState('')
@@ -125,7 +128,7 @@ export function NavigationSettings() {
 
   /** Makes `sequence` the only binding of `action` in a custom table, stealing it from others. */
   function rebind(action: Action, sequence: string) {
-    const base = resolveBindings(nav.scheme, nav.custom, { arrowsAlwaysOn: false })
+    const base = resolveBindings(nav.scheme, nav.custom, { arrowsAlwaysOn: false, platform })
     const next: CustomBindings = {}
     for (const other of ACTIONS) {
       if (other === action) {
