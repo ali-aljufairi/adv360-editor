@@ -49,7 +49,7 @@ describe('shortcuts follow the operating system', () => {
       ['M-n'],
     ])
     expect([windows.next, windows.prev]).toEqual([['M-S-f'], ['M-S-b']])
-    // Nothing on Windows needs Control to move, so Ctrl+K, Ctrl+F, Ctrl+N stay with the app/browser.
+    // Nothing on Windows needs Control to move, so Ctrl+K, Ctrl+F, Ctrl+N stay with the browser.
     const movement = ['left', 'right', 'up', 'down', 'next', 'prev', 'rowStart', 'rowEnd'] as const
     for (const action of movement)
       expect(windows[action].some((key) => key.startsWith('C-'))).toBe(false)

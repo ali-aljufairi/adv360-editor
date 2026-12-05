@@ -66,22 +66,22 @@ export function Keycap({
   const sub = legend.secondary ? fitLegend(legend.secondary, units) : null
 
   const accent = KIND_ACCENT[legend.kind]
+  const shadows = [
+    selected ? '0 0 0 2px var(--focus-ring, #7aa2ff)' : null,
+    `inset 0 -3px 0 ${accent ?? 'var(--keycap-side, #15161b)'}`,
+  ]
   const style: CSSProperties = {
     width: `calc(${UNIT} * ${units})`,
     height: UNIT,
-    background: 'var(--keycap-skirt)',
-    color: 'var(--keycap-legend)',
-    borderColor: 'var(--keycap-edge)',
-    borderBottomColor: accent ?? 'var(--keycap-edge)',
-    outline: selected ? '2px solid var(--focus-ring)' : undefined,
-    outlineOffset: selected ? 2 : undefined,
-    boxShadow: 'inset 0 1px var(--keycap-highlight), 0 1px 0 var(--keycap-edge)',
+    background: 'var(--keycap-face, #2b2d33)',
+    color: 'var(--keycap-legend, #f2f2f5)',
+    boxShadow: shadows.filter(Boolean).join(', '),
   }
 
   return (
     <button
       type="button"
-      className="relative inline-flex flex-col items-center justify-center overflow-visible rounded-[5px] border border-b-[3px] px-px text-center leading-[1.05] font-medium select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+      className="relative inline-flex flex-col items-center justify-center overflow-visible rounded-md border border-black/40 px-px text-center leading-[1.05] font-medium select-none focus-visible:shadow-[0_0_0_2px_var(--focus-ring,#7aa2ff)] focus-visible:outline-none"
       style={style}
       aria-label={full}
       aria-pressed={onSelect ? selected : undefined}
@@ -91,21 +91,16 @@ export function Keycap({
       data-changed={changed || undefined}
       onClick={onSelect}
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-[2px] top-[2px] bottom-[3px] rounded-[3px] border-t"
-        style={{ background: 'var(--keycap-face)', borderTopColor: 'var(--keycap-highlight)' }}
-      />
       {sub ? (
         <span
-          className="absolute top-[5%] left-[7%] z-[1] font-mono leading-none opacity-80"
-          style={{ fontSize: fontSize(sub.size, 0.6), color: 'var(--keycap-sublegend)' }}
+          className="absolute top-[3%] left-[6%] leading-none opacity-80"
+          style={{ fontSize: fontSize(sub.size, 0.6), color: 'var(--keycap-sublegend, #a3a6b3)' }}
         >
           {lines(sub.text)}
         </span>
       ) : null}
       <span
-        className="relative z-[1] whitespace-pre"
+        className="whitespace-pre"
         style={{ fontSize: fontSize(main.size), lineHeight: main.lines === 2 ? 1 : 1.1 }}
       >
         {lines(main.text)}
@@ -113,8 +108,8 @@ export function Keycap({
       {changed ? (
         <span
           aria-hidden="true"
-          className="absolute top-[4%] right-[6%] size-1.5"
-          style={{ background: 'var(--status-warning)' }}
+          className="absolute top-[4%] right-[6%] size-1.5 rounded-full"
+          style={{ background: 'var(--status-warning, #f5b841)' }}
         />
       ) : null}
     </button>
