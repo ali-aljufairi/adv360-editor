@@ -4,7 +4,7 @@ import type { GitHubErrorCode } from '../../lib/github/types'
 const messages: Partial<Record<GitHubErrorCode, string>> = {
   'not-signed-in': 'Session expired — sign in again',
   forbidden:
-    'GitHub denied this request. Check the App’s repository selection and Contents: write / Actions: read permissions',
+    'GitHub denied this request. Check the GitHub App’s access and your repository permissions.',
   'not-found':
     'GitHub could not find this branch or repository. Check the branch and the App’s repository access',
   'protected-branch': 'Choose another branch or explicitly allow the default branch',

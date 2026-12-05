@@ -45,7 +45,11 @@ export function SyncProvider({
       onLoaded,
       isDirty,
     })
-  const store = ref.current
+  return <SyncStoreProvider store={ref.current}>{children}</SyncStoreProvider>
+}
+
+/** Connect a sync store to the editor, including its focus and cleanup lifecycle. */
+export function SyncStoreProvider({ children, store }: { children: ReactNode; store: SyncStore }) {
   useEffect(() => () => store.dispose(), [store])
   // Coming back to the tab (e.g. from the GitHub App settings) re-checks access automatically.
   useEffect(() => {

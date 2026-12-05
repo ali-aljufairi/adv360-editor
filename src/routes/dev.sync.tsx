@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
+import { EditorPage } from '../components/editor/EditorPage'
 import { BuildPanel } from '../components/github/BuildPanel'
 import { AccountMenu, SignInButton, SyncHeader } from '../components/github/SyncHeader'
 import { syncErrorText } from '../components/github/errorText'
@@ -7,15 +8,24 @@ import { ChangesBar, SyncFeedback } from '../components/github/ChangesBar'
 import { ChangesDetails } from '../components/github/ChangesDetails'
 import { SidePanel } from '../components/editor/SidePanel'
 import type { BranchCommit, BuildStatus, CommitResult, SessionUser } from '../lib/github/types'
-import type { SyncState } from '../lib/github-sync'
+import { createSyncStore, SyncStoreProvider, type SyncState } from '../lib/github-sync'
+import { EditorProvider, loadFixtureFiles, useEditor } from '../lib/editor-state'
+import { ActiveProfileProvider } from '../lib/profile/active'
+import { ADV360_PROFILE } from '../lib/profile/registry'
+import { SettingsProvider } from '../lib/settings/context'
 
-export const Route = createFileRoute('/dev/sync')({ component: SyncPreview })
+export const Route = createFileRoute('/dev/sync')({
+  validateSearch: (search: Record<string, unknown>) => ({
+    editor: search.editor === 'ready' || search.editor === 'blocked' ? search.editor : undefined,
+  }),
+  component: SyncPreviewRoute,
+})
 
 /** A square placeholder avatar, so the preview works offline. */
 const AVATAR = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#7a8a9a"/></svg>',
 )}`
-const USER: SessionUser = { login: 'ali', name: 'Ali Aljufairi', avatarUrl: AVATAR }
+const USER: SessionUser = { login: 'ali-aljufairi', name: 'Ali Aljufairi', avatarUrl: AVATAR }
 const SOURCE: SyncState['source'] = {
   branch: 'V3.0',
   headSha: 'a1b2c3d4e5f6a7b8c9d0',
@@ -83,6 +93,69 @@ const HISTORY: BranchCommit[] = [
   },
 ]
 
+const FIXTURE_FILES = loadFixtureFiles()
+
+/** Render the real editor against a local sync store when capturing authenticated states. */
+function SyncPreviewRoute() {
+  const { editor } = Route.useSearch()
+  if (!import.meta.env.DEV || !editor) return <SyncPreview />
+  return (
+    <SettingsProvider>
+      <EditorProvider initialFiles={FIXTURE_FILES} profile={ADV360_PROFILE}>
+        <ActiveProfileProvider>
+          <EditorSyncPreview key={editor} blocked={editor === 'blocked'} />
+        </ActiveProfileProvider>
+      </EditorProvider>
+    </SettingsProvider>
+  )
+}
+
+/** Exercise the real board, push controls, and Retry behavior without contacting GitHub. */
+function EditorSyncPreview({ blocked }: { blocked: boolean }) {
+  const { load, getSnapshot } = useEditor()
+  const profile = ADV360_PROFILE
+  const [store] = useState(() => {
+    let checks = 0
+    return createSyncStore({
+      profileId: profile.id,
+      branch: profile.branch,
+      getSession: async () => USER,
+      loadConfig: async () => ({
+        profileId: profile.id,
+        owner: profile.repo.owner,
+        repo: profile.repo.name,
+        branch: profile.branch,
+        headSha: '2d8af07234567890',
+        loadedAt: SOURCE!.loadedAt,
+        files: FIXTURE_FILES,
+      }),
+      getRepositoryAccess: async () => {
+        const denied = blocked && checks++ === 0
+        return {
+          reason: denied ? 'not-installed' : 'ready',
+          message: denied
+            ? `No GitHub App installation found for ${profile.repo.owner}. Install the editor’s App and include ${profile.repo.owner}/${profile.repo.name} to push.`
+            : null,
+          canPush: !denied,
+          canReadBuilds: !denied,
+          settingsUrl: 'https://github.com/settings/installations',
+        }
+      },
+      commitChanges: async ({ branch }) => ({ ...COMMIT, branch }),
+      getBuildStatus: async () => BUILDS.success,
+      onLoaded: (files) => load(files, profile),
+      isDirty: () => getSnapshot().dirty,
+      now: () => new Date(),
+      setTimeout,
+    })
+  })
+  return (
+    <SyncStoreProvider store={store}>
+      <EditorPage />
+    </SyncStoreProvider>
+  )
+}
+
 /** Local-only controls exercise success, loading, permission, and reversible states. */
 function SyncPreview() {
   const [signedIn, setSignedIn] = useState(true)
@@ -130,7 +203,7 @@ function SyncPreview() {
           : null
   const accessUrl = 'https://github.com/ali-aljufairi/Adv360-Pro-ZMK/settings/installations'
   return (
-    <div className="flex min-h-dvh flex-col gap-6 bg-canvas p-4 text-primary sm:p-6">
+    <div className="flex h-dvh flex-col gap-6 overflow-y-auto bg-canvas p-4 text-primary sm:p-6">
       <div className="flex flex-wrap gap-3 text-sm">
         <button type="button" onClick={() => setSignedIn((value) => !value)}>
           Toggle sign in

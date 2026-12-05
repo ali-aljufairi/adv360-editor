@@ -63,6 +63,28 @@ describe('placeLabels', () => {
     })
   })
 
+  it('places a label on its combo curve before trying off-curve positions', () => {
+    const curve = {
+      from: { x: 0, y: 0 },
+      control: { x: 1, y: -1 },
+      to: { x: 2, y: 0 },
+    }
+    const [placement] = placeLabels(
+      [
+        {
+          id: 'arc',
+          anchor: { x: 1, y: -0.5 },
+          curve,
+          variants: [{ detail: 'full', width: 0.7, height: 0.2 }],
+        },
+      ],
+      [],
+      SQUARE_BOUNDS,
+    )
+    expect(placement.center).toEqual({ x: 1, y: -0.5 })
+    expect(placement.fallback).toBe(false)
+  })
+
   it('moves a label off a keycap that covers its anchor', () => {
     const keys = [cell(0, 0)]
     const variant = { detail: 'full' as const, width: 1.5, height: 0.4 }
@@ -175,7 +197,8 @@ describe('placeLabels on the ADV360 layout', () => {
           .map((index) => keysByIndex.get(index))
           .filter((key): key is NonNullable<typeof key> => key !== undefined)
           .map(keyCenter)
-        const arcs = comboSegments(centers).map(([from, to]) => arcPath(from, to))
+        const segments = comboSegments(centers)
+        const arcs = segments.map(([from, to]) => arcPath(from, to))
         const peak = arcs.length
           ? arcs[Math.floor((arcs.length - 1) / 2)].peak
           : { x: centers[0].x, y: centers[0].y - 0.8 }
@@ -183,6 +206,15 @@ describe('placeLabels on the ADV360 layout', () => {
         return {
           id: `${combo.name}-${position}`,
           anchor: peak,
+          ...(arcs.length
+            ? {
+                curve: {
+                  from: segments[Math.floor((segments.length - 1) / 2)][0],
+                  control: arcs[Math.floor((arcs.length - 1) / 2)].control,
+                  to: segments[Math.floor((segments.length - 1) / 2)][1],
+                },
+              }
+            : {}),
           variants: labelVariants({ label, note }, unit),
         }
       })

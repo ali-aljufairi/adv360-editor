@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Dialog } from '../editor/Dialog'
+import { SidePanel } from '../editor/SidePanel'
 import { exportKeymap } from '../../lib/export'
 import { svgToPng } from '../../lib/export/png'
 import type { PhysicalLayout } from '../../lib/layout'
@@ -136,8 +136,8 @@ export function ExportDialog({ model, layout, tokens, layers, onClose }: ExportD
   const action = format === 'print' ? 'Print' : 'Export'
 
   return (
-    <Dialog title="Export keymap" onClose={onClose}>
-      <form onSubmit={submit} className="space-y-5">
+    <SidePanel title="Export keymap" onClose={onClose}>
+      <form onSubmit={submit} className="space-y-5 p-4">
         <fieldset className="space-y-2 text-sm">
           <legend className="mb-1.5 font-medium">Layers</legend>
           {layers.map((layer) => (
@@ -198,11 +198,9 @@ export function ExportDialog({ model, layout, tokens, layers, onClose }: ExportD
           )}
         </div>
 
-        {error ? (
-          <p role="alert" className="text-sm text-[var(--status-error)]">
-            {error}
-          </p>
-        ) : null}
+        <p role="alert" className="min-h-5 text-sm text-[var(--status-error)]">
+          {error}
+        </p>
 
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={SECONDARY}>
@@ -213,6 +211,6 @@ export function ExportDialog({ model, layout, tokens, layers, onClose }: ExportD
           </button>
         </div>
       </form>
-    </Dialog>
+    </SidePanel>
   )
 }

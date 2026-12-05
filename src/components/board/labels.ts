@@ -15,6 +15,8 @@ export interface LabelRequest {
   id: string
   /** The point the label is centred on before any move, usually the arc's peak. */
   anchor: Point
+  /** Optional quadratic curve the label should sit on. */
+  curve?: { from: Point; control: Point; to: Point }
   variants: LabelVariant[]
 }
 
@@ -75,6 +77,25 @@ function besideCandidates(anchor: Point, variant: LabelVariant): Point[] {
       { x: anchor.x + (labelWidth / 2 + GAP + step), y: anchor.y },
       { x: anchor.x - (labelWidth / 2 + GAP + step), y: anchor.y },
     )
+  }
+  return points
+}
+
+/** Candidate centres sampled along a combo arc, from the middle toward either end. */
+function curveCandidates(curve: NonNullable<LabelRequest['curve']>): Point[] {
+  const points: Point[] = []
+  for (const position of [0.5, 0.38, 0.62, 0.27, 0.73, 0.16, 0.84]) {
+    const inverse = 1 - position
+    points.push({
+      x:
+        inverse * inverse * curve.from.x +
+        2 * inverse * position * curve.control.x +
+        position * position * curve.to.x,
+      y:
+        inverse * inverse * curve.from.y +
+        2 * inverse * position * curve.control.y +
+        position * position * curve.to.y,
+    })
   }
   return points
 }
@@ -149,7 +170,11 @@ function placeOne(
     return occupied.some((other) => rectsOverlap(rect, other)) ? null : rect
   }
   for (const [index, variant] of request.variants.entries()) {
-    for (const center of besideCandidates(request.anchor, variant)) {
+    const candidates = [
+      ...(request.curve ? curveCandidates(request.curve) : []),
+      ...besideCandidates(request.anchor, variant),
+    ]
+    for (const center of candidates) {
       const rect = fits(center, variant, true)
       if (rect) {
         return {

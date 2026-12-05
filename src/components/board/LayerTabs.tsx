@@ -197,114 +197,111 @@ export function LayerTabs({
   }
 
   return (
-    <div className="flex w-full flex-wrap items-stretch border-b border-subtle">
-      <div role="tablist" aria-label="Layers" className="flex flex-wrap items-stretch">
-        {layers.map((layer, at) => {
-          const selected = layer.index === active
-          const accent = `var(--layer-${layerAccentOf(layer.index)})`
-          const tipId = `layer-tab-tip-${layer.index}`
-          const items = menu?.index === layer.index ? itemsFor(layer, at) : []
-          const firstEnabled = items.findIndex((item) => !item.disabled)
-          return (
-            <div key={layer.index} className="group relative flex">
-              <button
-                ref={(node) => {
-                  buttons.current[at] = node
-                }}
-                type="button"
-                role="tab"
-                id={`layer-tab-${layer.index}`}
-                title={layer.summary}
-                aria-selected={selected}
-                aria-describedby={layer.unreachable ? tipId : undefined}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => onChange(layer.index)}
-                onDoubleClick={() => onRename?.(layer.index)}
-                onContextMenu={(event: MouseEvent<HTMLButtonElement>) => {
-                  if (itemsFor(layer, at).length === 0) return
-                  event.preventDefault()
-                  setMenu({ index: layer.index, at })
-                }}
-                onKeyDown={(event) => handleKey(event, at)}
-                className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
-                  selected
-                    ? 'font-semibold text-[var(--text-primary)]'
-                    : 'font-medium text-secondary hover:text-[var(--text-primary)]'
-                }`}
-                style={{ borderBottomColor: selected ? accent : 'transparent' }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-2 rounded-full"
-                  style={{ background: accent }}
-                />
-                {layer.name}
+    <div className="flex w-full min-w-0 justify-center overflow-x-auto border-b border-subtle max-sm:justify-start">
+      <div className="flex min-w-max items-stretch">
+        <div role="tablist" aria-label="Layers" className="flex flex-nowrap items-stretch">
+          {layers.map((layer, at) => {
+            const selected = layer.index === active
+            const accent = `var(--layer-${layerAccentOf(layer.index)})`
+            const tipId = `layer-tab-tip-${layer.index}`
+            const items = menu?.index === layer.index ? itemsFor(layer, at) : []
+            const firstEnabled = items.findIndex((item) => !item.disabled)
+            return (
+              <div key={layer.index} className="group relative flex">
+                <button
+                  ref={(node) => {
+                    buttons.current[at] = node
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`layer-tab-${layer.index}`}
+                  title={layer.summary}
+                  aria-selected={selected}
+                  aria-describedby={layer.unreachable ? tipId : undefined}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => onChange(layer.index)}
+                  onDoubleClick={() => onRename?.(layer.index)}
+                  onContextMenu={(event: MouseEvent<HTMLButtonElement>) => {
+                    if (itemsFor(layer, at).length === 0) return
+                    event.preventDefault()
+                    setMenu({ index: layer.index, at })
+                  }}
+                  onKeyDown={(event) => handleKey(event, at)}
+                  className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-[13px] whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+                    selected
+                      ? 'font-semibold text-[var(--text-primary)]'
+                      : 'font-medium text-secondary hover:text-[var(--text-primary)]'
+                  }`}
+                  style={{ borderBottomColor: selected ? accent : 'transparent' }}
+                >
+                  <span aria-hidden="true" className="size-2" style={{ background: accent }} />
+                  {layer.name}
+                  {layer.unreachable ? (
+                    <span
+                      aria-hidden="true"
+                      className="size-2"
+                      style={{ background: 'var(--status-warning)' }}
+                    />
+                  ) : null}
+                </button>
                 {layer.unreachable ? (
                   <span
-                    aria-hidden="true"
-                    className="size-2 animate-pulse rounded-full"
-                    style={{ background: 'var(--status-warning)' }}
-                  />
+                    role="tooltip"
+                    id={tipId}
+                    className="pointer-events-none absolute top-full left-1/2 z-10 mt-2 hidden w-max max-w-56 -translate-x-1/2 border px-2 py-1 text-xs group-focus-within:block group-hover:block"
+                    style={{
+                      background: 'var(--surface-raised)',
+                      borderColor: 'var(--status-warning)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    {layer.name} can’t be reached from another layer
+                  </span>
                 ) : null}
-              </button>
-              {layer.unreachable ? (
-                <span
-                  role="tooltip"
-                  id={tipId}
-                  className="pointer-events-none absolute top-full left-1/2 z-10 mt-2 hidden w-max max-w-56 -translate-x-1/2 border px-2 py-1 text-xs group-focus-within:block group-hover:block"
-                  style={{
-                    background: 'var(--surface-raised)',
-                    borderColor: 'var(--status-warning)',
-                    color: 'var(--text-primary)',
-                    boxShadow: 'var(--shadow-float)',
-                  }}
-                >
-                  {layer.name} can’t be reached from another layer
-                </span>
-              ) : null}
-              {items.length > 0 ? (
-                <div
-                  ref={menuRef}
-                  role="menu"
-                  aria-label={`${layer.name} actions`}
-                  onKeyDown={handleMenuKey}
-                  onBlur={(event) => {
-                    // Tabbing out of the menu closes it.
-                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                      setMenu(null)
-                    }
-                  }}
-                  className="absolute top-full left-0 z-20 mt-1 flex min-w-40 flex-col border border-subtle bg-raised p-1"
-                >
-                  {items.map((item, itemAt) => (
-                    <button
-                      key={item.key}
-                      ref={itemAt === firstEnabled ? focusOnMount : undefined}
-                      type="button"
-                      role="menuitem"
-                      disabled={item.disabled}
-                      onClick={() => choose(item.run)}
-                      className="px-3 py-1.5 text-left hover:bg-hover focus-visible:bg-hover focus-visible:outline-none disabled:opacity-40 disabled:hover:bg-transparent"
-                      style={item.danger ? { color: 'var(--status-error)' } : undefined}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          )
-        })}
+                {items.length > 0 ? (
+                  <div
+                    ref={menuRef}
+                    role="menu"
+                    aria-label={`${layer.name} actions`}
+                    onKeyDown={handleMenuKey}
+                    onBlur={(event) => {
+                      // Tabbing out of the menu closes it.
+                      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                        setMenu(null)
+                      }
+                    }}
+                    className="absolute top-full left-0 z-20 mt-1 flex min-w-40 flex-col border border-subtle bg-raised p-1"
+                  >
+                    {items.map((item, itemAt) => (
+                      <button
+                        key={item.key}
+                        ref={itemAt === firstEnabled ? focusOnMount : undefined}
+                        type="button"
+                        role="menuitem"
+                        disabled={item.disabled}
+                        onClick={() => choose(item.run)}
+                        className="px-3 py-1.5 text-left hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-40 disabled:hover:bg-transparent"
+                        style={item.danger ? { color: 'var(--status-error)' } : undefined}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            )
+          })}
+        </div>
+        {onAdd ? (
+          <button
+            type="button"
+            onClick={onAdd}
+            className="ml-3 shrink-0 px-3 py-2 text-[13px] font-medium text-secondary hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+          >
+            + Layer
+          </button>
+        ) : null}
       </div>
-      {onAdd ? (
-        <button
-          type="button"
-          onClick={onAdd}
-          className="ml-auto px-3 py-2 text-sm font-semibold text-secondary hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-        >
-          + Layer
-        </button>
-      ) : null}
     </div>
   )
 }

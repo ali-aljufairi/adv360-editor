@@ -73,6 +73,43 @@ describe('recheckAccess', () => {
     expect(deps.loadConfig).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the loaded config when the access check fails and retries on focus', async () => {
+    const { store, deps } = setup('ready')
+    deps.getRepositoryAccess.mockRejectedValueOnce(new Error('rate-limited: GitHub API'))
+    await store.init()
+    expect(store.getSnapshot()).toMatchObject({
+      phase: 'ready',
+      source: { headSha: 'head' },
+      error: null,
+      accessError: { code: 'rate-limited' },
+    })
+
+    await store.recheckAccess()
+    expect(store.getSnapshot()).toMatchObject({ access: { canPush: true }, accessError: null })
+    expect(deps.onLoaded).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves repository data loaded while denying commits with a missing installation', async () => {
+    const { store, deps } = setup('not-installed')
+    await store.init()
+    await store.commit({ message: 'Change binding', changedFiles: { a: 'b' } })
+    expect(store.getSnapshot()).toMatchObject({ phase: 'ready', source: { headSha: 'head' } })
+    expect(deps.commitChanges).not.toHaveBeenCalled()
+  })
+
+  it('allows a push without Actions permission and starts build polling after access is granted', async () => {
+    const { store, deps, grant } = setup('actions-readonly')
+    deps.commitChanges.mockResolvedValueOnce({ branch: 'editor/test', commitSha: 'pushed' })
+    await store.init()
+    await store.commit({ message: 'Change binding', changedFiles: { a: 'b' }, branch: 'editor/test' })
+    expect(deps.getBuildStatus).not.toHaveBeenCalled()
+
+    grant('ready')
+    deps.loadConfig.mockResolvedValueOnce({ ...config, branch: 'editor/test', headSha: 'pushed' })
+    await store.recheckAccess(true)
+    expect(deps.getBuildStatus).toHaveBeenCalledWith({ profileId: 'p', commitSha: 'pushed' })
+  })
+
   it('throttles focus re-checks but lets Retry force one', async () => {
     const { store, deps, tick } = setup('not-installed')
     await store.init()

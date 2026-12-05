@@ -211,6 +211,7 @@ describe('sync store', () => {
       lastCommit: null,
       undoSha: null,
       access: null,
+      accessError: null,
       buildError: null,
       history: [],
       historyLoading: false,

@@ -27,17 +27,17 @@ const STRESS: { label: string; behavior: string; params: string[] }[] = [
 
 function DevKeycaps() {
   return (
-    <main className="min-h-screen bg-[#15151a] p-6 text-[#e8e8ee]">
+    <main className="h-dvh overflow-y-auto bg-canvas p-6 text-primary">
       <h1 className="mb-1 text-xl font-semibold">Keycap legend dev page</h1>
-      <p className="mb-6 text-sm opacity-70">
+      <p className="mb-6 text-sm text-secondary">
         Layer 0 of adv360.keymap ({layerZero.length} bindings), then a stress row per width.
       </p>
 
       <section aria-labelledby="layer-zero" className="mb-10">
-        <h2 id="layer-zero" className="mb-3 text-sm font-medium opacity-80">
+        <h2 id="layer-zero" className="mb-3 text-sm font-medium text-muted">
           Layer 0
         </h2>
-        <div className="grid grid-cols-[repeat(10,minmax(0,4.5rem))] gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(3.5rem,1fr))] gap-2">
           {layerZero.map((legend, index) => (
             <Keycap key={index} legend={legend} />
           ))}
@@ -45,19 +45,22 @@ function DevKeycaps() {
       </section>
 
       <section aria-labelledby="stress" className="space-y-4">
-        <h2 id="stress" className="mb-3 text-sm font-medium opacity-80">
+        <h2 id="stress" className="mb-3 text-sm font-medium text-muted">
           Stress legends
         </h2>
         {WIDTHS.map((width) => (
           <div key={width} className="flex flex-wrap items-end gap-2">
-            <span className="w-16 text-xs opacity-60">{width}u</span>
+            <span className="w-16 text-xs text-muted">{width}u</span>
             {STRESS.map((item) => (
               <Keycap
                 key={`${width}-${item.label}`}
                 w={width}
-                legend={describeBinding({ behavior: item.behavior, params: item.params }, {
-                  layerNames,
-                })}
+                legend={describeBinding(
+                  { behavior: item.behavior, params: item.params },
+                  {
+                    layerNames,
+                  },
+                )}
               />
             ))}
           </div>

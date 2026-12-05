@@ -42,6 +42,7 @@ export interface SyncState {
   lastCommit: CommitResult | null
   undoSha: string | null
   access: RepositoryAccess | null
+  accessError: SyncState['error']
   buildError: SyncState['error']
   history: BranchCommit[]
   historyLoading: boolean
@@ -101,6 +102,7 @@ export function createSyncStore(deps: SyncDeps) {
     lastCommit: null,
     undoSha: null,
     access: null,
+    accessError: null,
     buildError: null,
     history: [],
     historyLoading: false,
@@ -112,6 +114,7 @@ export function createSyncStore(deps: SyncDeps) {
   let config: LoadedConfig | null = null
   let generation = 0
   let loadGeneration = 0
+  let accessGeneration = 0
   let remote: LoadedConfig | null = null
   let historyGeneration = 0
   let pendingBranch: string | null = null
@@ -180,6 +183,7 @@ export function createSyncStore(deps: SyncDeps) {
   const load = async () => {
     if (state.phase === 'committing') return
     const current = ++loadGeneration
+    const currentAccess = ++accessGeneration
     let remembered: string | null = null
     try {
       remembered = deps.storage?.getItem(branchKey()) ?? null
@@ -191,10 +195,10 @@ export function createSyncStore(deps: SyncDeps) {
     const access = deps
       .getRepositoryAccess?.({ profileId })
       .then((value) => {
-        if (current === loadGeneration) update({ access: value })
+        if (currentAccess === accessGeneration) update({ access: value, accessError: null })
       })
       .catch((error: unknown) => {
-        if (current === loadGeneration && !state.error) update({ error: mapError(error) })
+        if (currentAccess === accessGeneration) update({ accessError: mapError(error) })
       })
     try {
       const raw = deps.storage?.getItem(key(name))
@@ -302,6 +306,7 @@ export function createSyncStore(deps: SyncDeps) {
   /** Whether GitHub is currently blocking this repository for the signed-in user. */
   const blocked = () =>
     (state.access !== null && state.access.reason !== 'ready') ||
+    state.accessError !== null ||
     state.phase === 'error' ||
     state.error?.code === 'forbidden' ||
     state.error?.code === 'not-found' ||
@@ -318,14 +323,15 @@ export function createSyncStore(deps: SyncDeps) {
     const now = deps.now().getTime()
     if (!force && now - lastRecheck < 3000) return
     lastRecheck = now
-    const hadBuildError = state.buildError?.code === 'forbidden'
+    const buildsBlocked =
+      state.access?.canReadBuilds === false || state.buildError?.code === 'forbidden'
     update({ checkingAccess: true })
     try {
       await load()
     } finally {
       update({ checkingAccess: false })
     }
-    if (hadBuildError && state.access?.canReadBuilds && state.lastCommit)
+    if (buildsBlocked && state.access?.canReadBuilds && state.lastCommit)
       poll(state.lastCommit.commitSha)
   }
   return {
@@ -359,6 +365,7 @@ export function createSyncStore(deps: SyncDeps) {
     },
     signOut: async () => {
       ++loadGeneration
+      ++accessGeneration
       ++historyGeneration
       stopPolling()
       await fetch('/api/auth/logout', { method: 'POST' })
@@ -381,6 +388,7 @@ export function createSyncStore(deps: SyncDeps) {
         lastCommit: null,
         undoSha: null,
         access: null,
+        accessError: null,
         buildError: null,
         history: [],
         historyLoading: false,
@@ -410,6 +418,7 @@ export function createSyncStore(deps: SyncDeps) {
     }) => {
       if (state.phase === 'committing') return
       if (!state.source || !config) return
+      if (state.access?.canPush === false) return
       if (!Object.keys(input.changedFiles).length) return
       if (state.phase === 'remote-changed') {
         update({ error: mapError(new Error('remote-changed: resolve remote changes first')) })
@@ -459,6 +468,7 @@ export function createSyncStore(deps: SyncDeps) {
     },
     restore: async (targetSha: string) => {
       if (!deps.restoreConfig || !state.source || !config || state.phase === 'committing') return
+      if (state.access?.canPush === false) return
       if (deps.isDirty?.() || state.phase === 'remote-changed') {
         update({
           error: mapError(
@@ -491,6 +501,7 @@ export function createSyncStore(deps: SyncDeps) {
     dispose: () => {
       // Cancel in-flight work and let a later init (e.g. a StrictMode remount) start fresh.
       ++loadGeneration
+      ++accessGeneration
       ++historyGeneration
       initPromise = undefined
       stopPolling()

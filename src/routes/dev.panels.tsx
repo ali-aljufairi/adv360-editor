@@ -75,7 +75,7 @@ function PanelsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-canvas px-4 py-10 text-primary">
+    <main className="h-dvh overflow-y-auto bg-canvas px-4 py-10 text-primary">
       <div className="mx-auto flex max-w-3xl flex-col gap-8">
         <header className="flex flex-col gap-1">
           <p className="text-xs uppercase tracking-wide text-muted">Dev · panels</p>
@@ -108,14 +108,14 @@ function PanelsPage() {
                 setDiff(SAMPLE_DIFF)
                 setSummary(SAMPLE_SUMMARY)
               }}
-              className="rounded-lg border border-subtle px-3 py-1.5 text-sm text-secondary hover:text-primary"
+              className="rounded-xs border border-subtle px-3 py-1.5 text-sm text-secondary hover:text-primary"
             >
               Reset sample changes
             </button>
             <button
               type="button"
               onClick={() => setPickerOpen(true)}
-              className="rounded-lg border border-subtle px-3 py-1.5 text-sm text-secondary hover:text-primary"
+              className="rounded-xs border border-subtle px-3 py-1.5 text-sm text-secondary hover:text-primary"
             >
               Open theme picker
             </button>

@@ -17,12 +17,23 @@ export interface SyncHeaderProps {
   errorTone?: 'error' | 'info'
   /** True while access is re-checked in the background; replaces Retry with a quiet note. */
   checking?: boolean
+  /** Layout classes for the fixed header status slot. */
+  className?: string
   /** Retry handler; null hides the Retry action. */
   onRetry: (() => void) | null
   /** SHA of the newer GitHub version, set while phase is remote-changed. */
   remoteSha: string | null
   onApplyRemote(): void
   onDismiss(): void
+}
+
+/** The GitHub mark, sized to the surrounding text. */
+export function GitHubMark() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+    </svg>
+  )
 }
 
 /**
@@ -35,12 +46,11 @@ export function SignInButton({ onSignIn }: { onSignIn(): void }) {
     <button
       type="button"
       onClick={onSignIn}
-      className="flex items-center gap-1.5 px-1 py-1 text-sm text-secondary hover:text-primary"
+      title="Sign in with GitHub to push changes"
+      className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-1 py-1 text-sm text-secondary hover:text-primary max-sm:text-xs"
     >
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-      </svg>
-      Sign in with GitHub
+      <GitHubMark />
+      <span>Sign in with GitHub</span>
     </button>
   )
 }
@@ -59,6 +69,7 @@ export function SyncHeader({
   errorText,
   errorTone = 'error',
   checking = false,
+  className = '',
   accessUrl,
   diagnostic,
   onRetry,
@@ -83,8 +94,8 @@ export function SyncHeader({
     : remoteChanged
       ? 'text-[var(--status-warning)]'
       : 'text-muted'
-  const action = 'shrink-0 underline underline-offset-4 hover:text-primary'
-  const quiet = 'shrink-0 text-muted hover:text-primary'
+  const action = 'shrink-0 py-1 underline underline-offset-4 hover:text-primary'
+  const quiet = 'shrink-0 py-1 text-muted hover:text-primary'
   // Loading the remote version must stay reachable even while an error is showing.
   const remoteActions = remoteChanged ? (
     <>
@@ -99,11 +110,11 @@ export function SyncHeader({
     </>
   ) : null
   let body: React.ReactNode = null
-  if (errorText) {
+  if (errorText && !(remoteChanged && confirmRemote)) {
     body = (
       <>
         <span
-          className="min-w-0 truncate max-md:overflow-visible max-md:whitespace-normal"
+          className="min-w-0 truncate"
           title={diagnostic ? `${errorText}\n\n${diagnostic}` : errorText}
         >
           {errorText}
@@ -141,7 +152,7 @@ export function SyncHeader({
   } else if (phase === 'loading') {
     body = <span className="truncate">Loading…</span>
   } else if (user && source) {
-    const label = `${source.branch} @ ${source.headSha.slice(0, 7)}${source.fromCache ? ' · cached' : ''}`
+    const label = source.fromCache ? 'Using cached GitHub keymap' : 'Synced with GitHub'
     body = (
       <span className="truncate" title={label}>
         {label}
@@ -152,7 +163,7 @@ export function SyncHeader({
     <div
       role={(errorText && errorTone === 'error') || remoteChanged ? 'alert' : 'status'}
       aria-busy={checking || undefined}
-      className={`flex min-h-5 min-w-0 flex-1 basis-0 items-center justify-end gap-3 overflow-hidden text-sm whitespace-nowrap max-2xl:order-last max-2xl:basis-full max-2xl:justify-start max-md:flex-wrap max-md:whitespace-normal max-md:gap-y-1 ${tone}`}
+      className={`flex min-h-7 min-w-0 flex-1 items-center gap-2 text-xs whitespace-nowrap lg:justify-end ${tone} ${className}`}
     >
       {body}
     </div>
@@ -201,15 +212,23 @@ export function AccountMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex items-center gap-2 px-1 py-1 text-sm text-secondary hover:text-primary"
+        aria-label={`GitHub account: ${user.login}`}
+        title={user.login}
+        className="flex max-w-36 items-center gap-2 px-1 py-1 text-sm text-secondary hover:text-primary max-sm:text-xs"
       >
-        <img src={user.avatarUrl} alt="" width={20} height={20} className="size-5 rounded-none" />
-        <span>{user.login}</span>
+        <img
+          src={user.avatarUrl}
+          alt=""
+          width={20}
+          height={20}
+          className="size-5 shrink-0 rounded-none"
+        />
+        <span className="truncate">{user.login}</span>
       </button>
       {open ? (
         <div
           role="menu"
-          className="absolute left-0 top-full z-30 mt-1 flex min-w-44 flex-col border border-subtle bg-raised py-1 text-sm"
+          className="absolute right-0 top-full z-30 mt-1 flex min-w-44 flex-col border border-subtle bg-raised py-1 text-sm sm:right-auto sm:left-0"
         >
           <button
             type="button"

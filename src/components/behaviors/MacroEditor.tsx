@@ -168,7 +168,7 @@ function EditableMacro({ macro }: { macro: Behavior }) {
                     move(index, index + (event.key === 'ArrowUp' ? -1 : 1))
                   }
                 }}
-                className={`flex flex-wrap items-center gap-2 rounded-xs border border-subtle bg-raised p-2 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] ${message ? 'shadow-[inset_2px_0_0_var(--status-error)]' : ''}`}
+                className={`flex flex-wrap items-center gap-2 rounded-xs border border-subtle bg-raised p-2 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] ${message ? 'border-l-2 border-l-[var(--status-error)]' : ''}`}
               >
                 <span aria-hidden className="cursor-grab select-none text-muted">
                   ⠿

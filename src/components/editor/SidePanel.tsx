@@ -25,7 +25,7 @@ export function SidePanel({ title, onClose, children, stacked = false }: SidePan
     <aside
       aria-label={title}
       onKeyDown={onKeyDown}
-      className={`z-20 flex min-h-0 flex-col border-subtle bg-raised text-primary md:border-l md:static md:w-[420px] md:shrink-0 ${stacked ? 'max-md:w-full max-md:max-h-[45dvh] max-md:shrink-0 max-md:border-t' : 'border-l max-md:absolute max-md:inset-0'}`}
+      className={`z-20 flex min-h-0 w-[420px] shrink-0 flex-col border-subtle bg-raised text-primary border-l max-md:w-full max-md:max-h-[45dvh] max-md:border-l-0 max-md:border-t ${stacked ? 'max-md:shrink-0' : ''}`}
     >
       <header className="flex h-12 shrink-0 items-center gap-3 border-b border-subtle px-4">
         <h2 className="text-base font-semibold">{title}</h2>

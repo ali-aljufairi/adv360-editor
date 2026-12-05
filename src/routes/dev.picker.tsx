@@ -86,7 +86,18 @@ function PickerPage() {
   }
 
   return (
-    <main style={{ padding: 24, display: 'grid', gap: 16, justifyItems: 'start' }}>
+    <main
+      style={{
+        height: '100dvh',
+        overflowY: 'auto',
+        padding: 24,
+        display: 'grid',
+        gap: 16,
+        justifyItems: 'start',
+        background: 'var(--surface-canvas)',
+        color: 'var(--text-primary)',
+      }}
+    >
       <h1 style={{ margin: 0, fontSize: 18 }}>Binding picker (dev)</h1>
       <p style={{ margin: 0 }}>
         Result: <code>{formatBinding(binding)}</code>

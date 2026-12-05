@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import type { Issue } from '../../lib/zmk/types'
 import { countBySeverity, describeLocation, groupIssues } from './issues'
 import type { Severity } from './issues'
@@ -90,17 +90,23 @@ function worstSeverity(counts: Record<Severity, number>): Severity | null {
  * severity. Each row can jump to the place in the keymap it describes. The sidebar is not modal:
  * the board keeps its keyboard handling. Expanding and collapsing animates the column width, so
  * the board moves smoothly rather than jumping. On phones an expanded sidebar overlays the board,
- * with no scrim, and the column keeps the rail's width so nothing above the board moves.
+ * with no scrim, and the list docks above the board without covering it.
  * @param props The issues to show and the jump handler.
  * @returns The docked problems column, either the expanded list or the rail.
  */
 export function ProblemsPanel({ issues, onJump }: ProblemsPanelProps) {
-  const [collapsed, setCollapsed] = useState(readCollapsed)
+  // Keep the server and first client render identical. The persisted preference and responsive
+  // default are browser-only inputs, so apply them after hydration.
+  const [collapsed, setCollapsed] = useState(false)
   const [filter, setFilter] = useState<Severity | null>(null)
   const counts = countBySeverity(issues)
   const total = issues.length
   const worst = worstSeverity(counts)
   const tone = worst ? countClass[worst] : 'text-muted'
+
+  useEffect(() => {
+    setCollapsed(readCollapsed())
+  }, [])
 
   const toggleCollapsed = () => {
     const next = !collapsed
@@ -111,13 +117,12 @@ export function ProblemsPanel({ issues, onJump }: ProblemsPanelProps) {
   const visible = filter ? issues.filter((item) => item.severity === filter) : issues
   const groups = groupIssues(visible)
 
-  // The column is always docked. Collapsed it is a 40px rail; expanded it is 280px. The width
-  // animates, so the board glides with it. On phones the column keeps the rail's width and an
-  // expanded list overlays the board instead, so tabs and the board never move.
+  // The column is always docked. Collapsed it is a 40px rail; expanded it is 280px on desktop.
+  // At phone widths it becomes a short row above the board so the keyboard remains reachable.
   return (
     <div
-      className={`relative flex shrink-0 transition-[width] duration-150 ease-out motion-reduce:transition-none max-md:w-10 md:overflow-hidden ${
-        collapsed ? 'w-10' : 'w-[280px]'
+      className={`relative flex shrink-0 transition-[width] duration-150 ease-out motion-reduce:transition-none max-md:w-full max-md:max-h-[35dvh] md:overflow-hidden ${
+        collapsed ? 'w-10 max-md:h-10 max-md:max-h-10' : 'w-[280px] max-md:w-full'
       }`}
     >
       {collapsed ? (
@@ -126,7 +131,7 @@ export function ProblemsPanel({ issues, onJump }: ProblemsPanelProps) {
           onClick={toggleCollapsed}
           aria-label={`Show problems (${total})`}
           title="Show problems"
-          className="flex h-full min-h-12 w-full flex-col items-center gap-2.5 border-r border-subtle bg-raised pt-3 text-xs hover:bg-hover"
+          className="flex h-full min-h-12 w-full flex-col items-center gap-2.5 border-r border-subtle bg-raised pt-3 text-xs hover:bg-hover max-md:flex-row max-md:justify-start max-md:border-r-0 max-md:border-b max-md:px-4 max-md:py-2"
         >
           <svg
             aria-hidden="true"
@@ -147,7 +152,12 @@ export function ProblemsPanel({ issues, onJump }: ProblemsPanelProps) {
       ) : (
         <aside
           aria-label="Problems"
-          className="flex min-h-0 w-[280px] shrink-0 flex-col border-r border-subtle bg-raised text-sm text-primary max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-20"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return
+            event.stopPropagation()
+            toggleCollapsed()
+          }}
+          className="flex min-h-0 w-[280px] shrink-0 flex-col border-r border-subtle bg-raised text-sm text-primary max-md:static max-md:max-h-[35dvh] max-md:w-full max-md:border-r-0 max-md:border-b"
         >
           <div className="flex h-12 shrink-0 items-center gap-3 px-4">
             <h2 className="text-base font-semibold">
@@ -213,7 +223,7 @@ export function ProblemsPanel({ issues, onJump }: ProblemsPanelProps) {
                         >
                           <span
                             aria-hidden="true"
-                            className={`mt-1.5 size-2 shrink-0 rounded-full ${dotClass[group.severity]}`}
+                            className={`mt-1.5 size-2 shrink-0 ${dotClass[group.severity]}`}
                           />
                           <div className="min-w-0 flex-1">
                             <p className="break-words leading-snug">

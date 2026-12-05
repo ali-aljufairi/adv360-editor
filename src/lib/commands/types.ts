@@ -8,6 +8,8 @@ export const COMMAND_GROUPS = [
   'Edit',
   'View',
   'Behaviors',
+  'GitHub',
+  'Build',
   'Settings',
   'Theme',
   'Help',
@@ -91,4 +93,9 @@ export interface CommandContext {
   displayPlatform: 'mac' | 'windows' | 'linux'
   /** Opens the export dialog. */
   openExport(): void
+  signIn?(): void
+  reload?(): void
+  signOut?(): void
+  commit?(): void
+  openBuild?(): void
 }

@@ -24,7 +24,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   useFocusTrap(panel, true, onClose)
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-10"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--overlay)] p-4 sm:p-10"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
@@ -34,7 +34,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-xl rounded-[2px] border border-subtle bg-raised p-5 text-primary shadow-[var(--shadow-float)]"
+        className="w-full max-w-xl rounded-[2px] border border-subtle bg-raised p-5 text-primary"
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold">{title}</h2>
@@ -112,27 +112,25 @@ export interface CheatSheetProps {
 export function CheatSheet({ scheme, custom, arrowsAlwaysOn, onClose }: CheatSheetProps) {
   const bindings = resolveBindings(scheme, custom, { arrowsAlwaysOn })
   return (
-    <Dialog title="Keyboard shortcuts" onClose={onClose}>
-      <p className="mb-3 text-sm text-secondary">
-        Scheme: <span className="font-medium text-primary">{scheme}</span>. Digits 1–4 pick a layer
-        in the arrows and emacs schemes. ⌘K opens themes.
-      </p>
-      <table className="w-full text-sm">
-        <tbody>
-          {ACTIONS.map((action) => (
-            <tr key={action} className="border-t border-subtle">
-              <th scope="row" className="py-1.5 pr-3 text-left font-normal text-secondary">
-                {ACTION_LABELS[action]}
-              </th>
-              <td className="py-1.5 text-right font-mono text-xs text-primary">
-                {(bindings[action] ?? [])
-                  .map((sequence) => describeSequence(sequence))
-                  .join(' · ') || '—'}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Dialog>
+    <SidePanel title="Keyboard shortcuts" onClose={onClose}>
+      <div className="p-4">
+        <table className="w-full text-sm">
+          <tbody>
+            {ACTIONS.map((action) => (
+              <tr key={action} className="border-t border-subtle">
+                <th scope="row" className="py-1.5 pr-3 text-left font-normal text-secondary">
+                  {ACTION_LABELS[action]}
+                </th>
+                <td className="py-1.5 text-right font-mono text-xs text-primary">
+                  {(bindings[action] ?? [])
+                    .map((sequence) => describeSequence(sequence))
+                    .join(' · ') || '—'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </SidePanel>
   )
 }

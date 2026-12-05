@@ -71,7 +71,7 @@ function LayersPage() {
   }
 
   return (
-    <main className="min-h-dvh bg-canvas p-4 text-primary sm:p-6">
+    <main className="h-dvh overflow-y-auto bg-canvas p-4 text-primary sm:p-6">
       <h1 className="mb-4 text-xl font-semibold">Layers (dev)</h1>
       <LayerTabs
         layers={layers}

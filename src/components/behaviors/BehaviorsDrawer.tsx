@@ -89,7 +89,7 @@ function Panel({ onClose }: { onClose(): void }) {
               role="tab"
               aria-selected={tab === entry.id}
               onClick={() => switchTab(entry.id)}
-              className={`border-b-2 px-3 py-2 text-sm ${tab === entry.id ? 'border-accent-primary font-medium' : 'border-transparent text-secondary hover:bg-hover'}`}
+              className={`border-b px-3 py-2 text-sm ${tab === entry.id ? 'border-accent-primary font-medium text-primary' : 'border-transparent text-secondary hover:text-primary'}`}
             >
               {entry.label}
             </button>

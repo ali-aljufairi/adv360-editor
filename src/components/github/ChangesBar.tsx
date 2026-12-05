@@ -1,5 +1,5 @@
 const action =
-  'px-2 py-1 text-sm text-secondary hover:text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:text-muted disabled:cursor-not-allowed'
+  'px-2 py-1 text-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-focus-ring disabled:text-muted disabled:cursor-not-allowed'
 
 /** Compact, non-modal save controls; details are always optional. */
 export function ChangesBar({
@@ -35,7 +35,7 @@ export function ChangesBar({
       </span>
       <button
         type="button"
-        className={action}
+        className={`${action} text-secondary`}
         aria-expanded={detailsOpen}
         aria-controls="change-details"
         disabled={busy}
@@ -43,7 +43,7 @@ export function ChangesBar({
       >
         Details
       </button>
-      <button type="button" className={action} disabled={busy} onClick={onDiscard}>
+      <button type="button" className={`${action} text-secondary`} disabled={busy} onClick={onDiscard}>
         Discard
       </button>
       <button
@@ -84,7 +84,7 @@ export function SyncFeedback({
       {message && onAction ? (
         <button
           type="button"
-          className={`${action} underline underline-offset-4`}
+          className={`${action} text-secondary underline underline-offset-4`}
           disabled={disabled}
           onClick={onAction}
         >

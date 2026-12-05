@@ -83,9 +83,9 @@ function BoardPage() {
   const layerName = LAYER_NAMES[layer] ?? `Layer ${layer}`
 
   return (
-    <main className="min-h-dvh bg-canvas p-4 text-primary sm:p-6">
+    <main className="h-dvh overflow-x-hidden overflow-y-auto bg-canvas p-4 text-primary sm:p-6">
       <h1 className="mb-4 text-xl font-semibold">Board (dev)</h1>
-      <div className="relative flex h-[calc(100dvh-8rem)] min-h-96 min-h-0">
+      <div className="relative flex h-[calc(100dvh-8rem)] min-h-0 max-md:flex-col">
         <ProblemsPanel
           issues={issues}
           onJump={(issue) =>

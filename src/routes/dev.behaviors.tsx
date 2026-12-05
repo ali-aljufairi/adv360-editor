@@ -26,7 +26,7 @@ function Demo() {
   const editor = useEditor()
   const [open, setOpen] = useState(true)
   return (
-    <div className="min-h-dvh bg-canvas p-6 text-primary">
+    <div className="h-dvh overflow-y-auto bg-canvas p-6 text-primary">
       <div className="flex items-center gap-3">
         <h1 className="text-lg font-semibold">Behaviors (dev)</h1>
         <button

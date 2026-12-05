@@ -116,7 +116,9 @@ export function rankEntries<T>(
   items: readonly T[],
   toFields: (item: T) => SearchFields,
 ): T[] {
-  if (normalize(query).words.length === 0) return [...items]
+  const words = normalize(query).words
+  if (query.trim().length === 0) return [...items]
+  if (words.length === 0) return []
   const scored: { item: T; score: number; index: number }[] = []
   items.forEach((item, index) => {
     const score = scoreEntry(query, toFields(item))

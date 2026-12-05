@@ -90,6 +90,7 @@ export interface RepositoryAccess {
     | 'repo-not-selected'
     | 'suspended'
     | 'contents-readonly'
+    | 'user-readonly'
     | 'actions-readonly'
   canPush: boolean
   canReadBuilds: boolean

@@ -29,7 +29,7 @@ export async function getRepositoryAccess(
   const slug = process.env.GITHUB_APP_SLUG
   const fallback = slug
     ? `https://github.com/apps/${encodeURIComponent(slug)}/installations/new`
-    : `https://github.com/${owner}/${name}/settings/installations`
+    : 'https://github.com/settings/installations'
   const result = (
     reason: RepositoryAccess['reason'],
     message: string | null,
@@ -40,7 +40,7 @@ export async function getRepositoryAccess(
   if (!installation)
     return result(
       'not-installed',
-      `Install the GitHub App on ${repo} and grant Contents: read and write, and Actions: read.`,
+      `No GitHub App installation found for ${owner}. Install the editor’s App and include ${repo} to push.`,
     )
   const settingsUrl =
     installation.account.type === 'Organization'
@@ -73,17 +73,24 @@ export async function getRepositoryAccess(
   if (!selected)
     return result(
       'repo-not-selected',
-      `Give the GitHub App access to ${repo} in its repository selection.`,
+      `Your GitHub session cannot access ${repo} through this App installation. Include the repository in the installation and check your account’s repository access.`,
       false,
       false,
       settingsUrl,
     )
-  const canPush = installation.permissions.contents === 'write' && userCanPush
   const canReadBuilds = ['read', 'write'].includes(installation.permissions.actions ?? '')
-  if (!canPush)
+  if (installation.permissions.contents !== 'write')
     return result(
       'contents-readonly',
-      `Pushing to ${repo} requires Contents: read and write for the GitHub App and write access for your account. Update the App permissions and accept the installation update.`,
+      `The GitHub App needs Contents read and write permission to push to ${repo}. Update the App and approve the permission change on its installation.`,
+      false,
+      canReadBuilds,
+      settingsUrl,
+    )
+  if (!userCanPush)
+    return result(
+      'user-readonly',
+      `Your GitHub account needs write access to ${repo}. Ask the repository owner for write access or sign in with an account that already has it.`,
       false,
       canReadBuilds,
       settingsUrl,
