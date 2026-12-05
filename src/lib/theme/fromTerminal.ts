@@ -8,7 +8,8 @@ export function fromTerminal(value217: TerminalPalette): Tokens {
     dark = luminance(bg) <= 0.42,
     pick = (value364: number) => value217.ansi[value364] || fg
   const panel = mix(bg, fg, dark ? 0.045 : 0.035),
-    raised = mix(panel, fg, dark ? 0.08 : 0.055)
+    raised = mix(panel, fg, dark ? 0.08 : 0.055),
+    keycapFace = mix(panel, '#ffffff', 0.045)
   const glyph = (value532: number) => ensureContrast(pick(value532), bg, 3.15)
   const ink = (value609: string) =>
     contrast('#ffffff', value609) >= contrast('#000000', value609) ? '#ffffff' : '#000000'
@@ -35,11 +36,13 @@ export function fromTerminal(value217: TerminalPalette): Tokens {
     'border-subtle': mix(bg, fg, dark ? 0.1 : 0.08),
     'focus-ring': ensureContrast(value217.cursor || pick(4), bg, 3.15),
     'keycap-top': mix(panel, '#ffffff', dark ? 0.1 : 0.35),
-    'keycap-face': panel,
+    'keycap-face': keycapFace,
+    'keycap-skirt': mix(panel, '#000000', dark ? 0.22 : 0.1),
+    'keycap-edge': mix(panel, '#000000', dark ? 0.4 : 0.2),
     'keycap-side': mix(panel, '#000000', dark ? 0.42 : 0.12),
     'keycap-highlight': rgba('#ffffff', dark ? 0.17 : 0.78),
-    'keycap-legend': ensureContrast(fg, panel, 4.5),
-    'keycap-sublegend': ensureContrast(mix(fg, panel, dark ? 0.29 : 0.35), panel, 3),
+    'keycap-legend': ensureContrast(fg, keycapFace, 4.5),
+    'keycap-sublegend': ensureContrast(mix(fg, keycapFace, dark ? 0.29 : 0.35), keycapFace, 3),
     'keycap-shadow': rgba('#000000', dark ? 0.52 : 0.24),
     'layer-1': value942[0],
     'layer-2': value942[1],

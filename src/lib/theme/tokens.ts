@@ -14,6 +14,8 @@ export const tokenNames = [
   'focus-ring',
   'keycap-top',
   'keycap-face',
+  'keycap-skirt',
+  'keycap-edge',
   'keycap-side',
   'keycap-highlight',
   'keycap-legend',
