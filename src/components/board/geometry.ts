@@ -52,6 +52,39 @@ export function rotatePoint(point: Point, pivot: Point, degrees: number): Point 
   return { x: pivot.x + dx * cos - dy * sin, y: pivot.y + dx * sin + dy * cos }
 }
 
+/**
+ * Add the ergonomic splay of the ADV360's two physical halves. Each half rotates around its own
+ * centre and each cap keeps its existing local rotation, so thumb clusters retain their angles.
+ */
+export function tiltLayoutHalves(keys: PhysicalKey[], degrees = 9): PhysicalKey[] {
+  if (keys.length === 0 || degrees === 0) return keys
+  const splitX = (boardBounds(keys).minX + boardBounds(keys).maxX) / 2
+  const halves = [
+    { side: 'left', angle: degrees, keys: keys.filter((key) => keyCenter(key).x < splitX) },
+    { side: 'right', angle: -degrees, keys: keys.filter((key) => keyCenter(key).x >= splitX) },
+  ] as const
+  const transformed = new Map<number, PhysicalKey>()
+  for (const half of halves) {
+    const bounds = boardBounds(half.keys)
+    const pivot = { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 }
+    for (const key of half.keys) {
+      // Rotating the half by `angle` around `pivot` after the key's own rotation around K equals
+      // one rotation by (r + angle) around K' = rotate(K), applied to the box translated by K' - K.
+      const ownPivot = keyPivot(key)
+      const rotationPivot = rotatePoint(ownPivot, pivot, half.angle)
+      transformed.set(key.index, {
+        ...key,
+        x: key.x + rotationPivot.x - ownPivot.x,
+        y: key.y + rotationPivot.y - ownPivot.y,
+        r: finite(key.r) + half.angle,
+        rx: rotationPivot.x,
+        ry: rotationPivot.y,
+      })
+    }
+  }
+  return keys.map((key) => transformed.get(key.index) ?? key)
+}
+
 /** The four corners of a key's rectangle after rotation, clockwise from top-left. */
 export function keyCorners(key: PhysicalKey): Point[] {
   const pivot = keyPivot(key)
@@ -103,6 +136,27 @@ export function boardBounds(keys: PhysicalKey[]): Bounds {
   return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY }
 }
 
+/** An axis-aligned rectangle in key units. */
+export interface Rect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+/**
+ * Axis-aligned rectangle that contains a key after rotation. Rotated keys are approximated by
+ * their bounding box, which is what the browser reports for them, so checks against it are safe.
+ */
+export function keyExtent(key: PhysicalKey): Rect {
+  const corners = keyCorners(key)
+  const xs = corners.map((corner) => corner.x)
+  const ys = corners.map((corner) => corner.y)
+  const left = Math.min(...xs)
+  const top = Math.min(...ys)
+  return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }
+}
+
 /** Consecutive pairs of points: a combo with keys A, B, C is drawn as A-B and B-C. */
 export function comboSegments(points: Point[]): [Point, Point][] {
   const segments: [Point, Point][] = []
@@ -117,6 +171,8 @@ export interface ArcPath {
   d: string
   /** The curve's midpoint (t = 0.5), used to anchor a label. */
   peak: Point
+  /** Quadratic control point, used to place combo labels on the curve. */
+  control: Point
 }
 
 const fmt = (value: number) => value.toFixed(3)
@@ -130,7 +186,7 @@ export function arcPath(from: Point, to: Point, sag?: number): ArcPath {
   const dy = to.y - from.y
   const length = Math.hypot(dx, dy)
   const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
-  if (length === 0) return { d: `M${fmt(from.x)} ${fmt(from.y)}`, peak: from }
+  if (length === 0) return { d: `M${fmt(from.x)} ${fmt(from.y)}`, peak: from, control: from }
 
   // Unit normal, flipped so it points up the screen (negative y); vertical chords bow right.
   let nx = -dy / length
@@ -144,5 +200,5 @@ export function arcPath(from: Point, to: Point, sag?: number): ArcPath {
   const control = { x: mid.x + nx * bow * 2, y: mid.y + ny * bow * 2 }
   const peak = { x: mid.x + nx * bow, y: mid.y + ny * bow }
   const path = `M${fmt(from.x)} ${fmt(from.y)} Q${fmt(control.x)} ${fmt(control.y)} ${fmt(to.x)} ${fmt(to.y)}`
-  return { d: path, peak }
+  return { d: path, peak, control }
 }

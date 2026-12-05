@@ -1,3 +1,4 @@
+import type { ResolvedPlatform } from '../keycodes/platform'
 import { ACTIONS, type Action } from './actions'
 
 /** Built-in and user-defined navigation schemes. */
@@ -114,20 +115,56 @@ const UNIVERSAL_KEYS: { action: Action; key: string }[] = [
 ]
 
 /**
+ * Keys that exist in a Mac (Command) and a PC (Control) form. With a known platform only that
+ * platform's form is kept, so Ctrl+Z does nothing on a Mac and the Command forms are not offered
+ * on Windows or Linux.
+ */
+const MAC_ONLY = new Set(['Meta-ArrowUp', 'Meta-ArrowDown', 'Meta-z', 'Meta-S-z'])
+const PC_ONLY = new Set(['C-Home', 'C-End', 'C-z', 'C-S-z', 'C-y'])
+
+/**
+ * Emacs motions on Windows and Linux. There Control is the browser's modifier (Ctrl+N opens a
+ * window, Ctrl+F finds, Ctrl+P prints, Ctrl+K searches here), so moving uses Alt instead, and the
+ * word steps that Alt held on a Mac move to Alt+Shift.
+ */
+const EMACS_PC: Partial<SchemeBindings> = {
+  left: ['M-b'],
+  right: ['M-f'],
+  up: ['M-p'],
+  down: ['M-n'],
+  next: ['M-S-f'],
+  prev: ['M-S-b'],
+  rowStart: ['M-a'],
+  rowEnd: ['M-e'],
+  cancel: ['Escape', 'C-g'],
+}
+
+/**
  * The effective table for a scheme. `custom` applies its overrides on top of the arrows preset;
  * other schemes ignore `custom`, so switching presets never discards a user's overrides.
  * With `arrowsAlwaysOn`, the four arrow keys are added to the movement actions too.
+ * With a `platform`, preset keys follow it: Command on a Mac, Control elsewhere, and Alt for
+ * Emacs motions off the Mac. Without one, both forms are listed.
  */
 export function resolveBindings(
   scheme: SchemeName,
   custom: CustomBindings,
-  opts: { arrowsAlwaysOn: boolean },
+  opts: { arrowsAlwaysOn: boolean; platform?: ResolvedPlatform },
 ): SchemeBindings {
+  const { platform } = opts
   const base = scheme === 'custom' ? PRESETS.arrows : PRESETS[scheme]
+  const foreign = !platform ? null : platform === 'mac' ? PC_ONLY : MAC_ONLY
+  const presetKeys = (action: Action) => {
+    const keys =
+      scheme === 'emacs' && platform && platform !== 'mac'
+        ? (EMACS_PC[action] ?? base[action])
+        : base[action]
+    return keys.filter((key) => !foreign?.has(key))
+  }
   const table = Object.fromEntries(
     ACTIONS.map((action) => {
       const override = scheme === 'custom' ? custom[action] : undefined
-      return [action, [...(override ?? base[action])]]
+      return [action, [...(override ?? presetKeys(action))]]
     }),
   ) as SchemeBindings
   if (opts.arrowsAlwaysOn && scheme !== 'arrows') {
@@ -137,6 +174,7 @@ export function resolveBindings(
   }
   // Undo and redo with the platform shortcuts work in every scheme; people expect them.
   for (const { action, key } of UNIVERSAL_KEYS) {
+    if (foreign?.has(key)) continue
     if (!table[action].includes(key)) table[action].push(key)
   }
   return table

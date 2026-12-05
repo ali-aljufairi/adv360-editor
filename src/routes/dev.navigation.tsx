@@ -31,10 +31,10 @@ function boxStyle(key: PhysicalKey, selected: boolean): CSSProperties {
     height: key.h * UNIT - 4,
     transform: key.r ? `rotate(${key.r}deg)` : undefined,
     transformOrigin: `${(originX - key.x) * UNIT}px ${(originY - key.y) * UNIT}px`,
-    border: `2px solid ${selected ? 'var(--accent, #7aa2f7)' : 'var(--border-subtle, #2e2e38)'}`,
-    background: selected ? 'var(--surface-raised, #262631)' : 'var(--surface, #1b1b22)',
-    color: 'var(--text, #e8e8ee)',
-    borderRadius: 6,
+    border: selected ? '1px solid var(--accent-primary)' : '1px solid var(--border-subtle)',
+    background: 'var(--surface-panel)',
+    color: 'var(--text-primary)',
+    borderRadius: 2,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
@@ -42,6 +42,7 @@ function boxStyle(key: PhysicalKey, selected: boolean): CSSProperties {
     padding: 2,
     fontSize: 10,
     lineHeight: 1.1,
+    fontWeight: selected ? 600 : 400,
     overflow: 'hidden',
     textAlign: 'center',
     cursor: 'pointer',
@@ -65,15 +66,16 @@ function NavigationBoard() {
   return (
     <main
       style={{
-        minHeight: '100vh',
+        height: '100dvh',
+        overflowY: 'auto',
         padding: 24,
-        background: 'var(--bg, #15151a)',
-        color: 'var(--text, #e8e8ee)',
+        background: 'var(--surface-canvas)',
+        color: 'var(--text-primary)',
         fontFamily: 'system-ui, sans-serif',
       }}
     >
       <h1 style={{ fontSize: 20, margin: '0 0 4px' }}>Navigation dev page</h1>
-      <p style={{ margin: '0 0 16px', color: 'var(--text-muted, #9a9aa8)', fontSize: 13 }}>
+      <p style={{ margin: '0 0 16px', color: 'var(--text-muted)', fontSize: 13 }}>
         Layer 0 of adv360.keymap on the Advantage360 layout. Click a key or move with the active
         scheme.
       </p>
@@ -100,14 +102,16 @@ function NavigationBoard() {
         </div>
 
         <aside style={{ minWidth: 260, flex: '0 1 320px' }}>
-          <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 12px', margin: 0 }}>
-            <dt style={{ color: 'var(--text-muted, #9a9aa8)' }}>Selected</dt>
+          <dl
+            style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 12px', margin: 0 }}
+          >
+            <dt style={{ color: 'var(--text-muted)' }}>Selected</dt>
             <dd style={{ margin: 0 }}>
               {selected} {selectedKey?.label ? `(${selectedKey.label})` : ''} {selectedText}
             </dd>
-            <dt style={{ color: 'var(--text-muted, #9a9aa8)' }}>Last action</dt>
+            <dt style={{ color: 'var(--text-muted)' }}>Last action</dt>
             <dd style={{ margin: 0 }}>{lastAction ? ACTION_LABELS[lastAction] : '—'}</dd>
-            <dt style={{ color: 'var(--text-muted, #9a9aa8)' }}>Pending</dt>
+            <dt style={{ color: 'var(--text-muted)' }}>Pending</dt>
             <dd style={{ margin: 0, fontFamily: 'ui-monospace, monospace' }}>
               {pending ? describeSequence(pending) : '—'}
             </dd>

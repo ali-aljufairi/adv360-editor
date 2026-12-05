@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactElement } from 'react'
+import { createPortal } from 'react-dom'
 import { filterCommands } from '../../lib/commands'
 import type { Command } from '../../lib/commands'
 
@@ -22,7 +23,7 @@ function needsConfirm(command: Command): boolean {
 }
 
 /**
- * The ⌘K command palette: a top-anchored, searchable list of every command.
+ * The ⌘K command palette: a searchable popover below the app header.
  * Renders nothing while closed; each open starts with an empty search.
  * @param props - Open state, commands to list, and the close callback.
  * @returns The palette, or null when closed.
@@ -32,8 +33,8 @@ export function CommandPalette({
   commands,
   onClose,
 }: CommandPaletteProps): ReactElement | null {
-  if (!open) return null
-  return <PalettePanel commands={commands} onClose={onClose} />
+  if (!open || typeof document === 'undefined') return null
+  return createPortal(<PalettePanel commands={commands} onClose={onClose} />, document.body)
 }
 
 interface PalettePanelProps {
@@ -147,20 +148,12 @@ function PalettePanel({ commands, onClose }: PalettePanelProps) {
       event.preventDefault()
       if (pending) setPending(null)
       else onClose()
-    } else if (event.key === 'Tab') {
-      // Focus stays in the search box; Tab must not wander to the page behind the scrim.
-      event.preventDefault()
     }
   }
 
   return (
-    <div
-      style={scrimStyle}
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
-    >
-      <div role="dialog" aria-modal="true" aria-label="Command palette" style={panelStyle}>
+    <div style={hostStyle}>
+      <div role="region" aria-label="Command palette" style={panelStyle}>
         <input
           ref={inputRef}
           role="combobox"
@@ -243,28 +236,31 @@ function CommandRow({ id, command, active, onHover, onRun }: CommandRowProps) {
   )
 }
 
-const scrimStyle: CSSProperties = {
+const hostStyle: CSSProperties = {
   position: 'fixed',
-  inset: 0,
+  top: 'calc(var(--app-header-height) + 8px)',
+  left: 0,
+  right: 0,
   zIndex: 50,
-  background: 'color-mix(in srgb, var(--surface-canvas) 55%, transparent)',
+  display: 'flex',
+  justifyContent: 'center',
+  padding: '0 16px',
+  boxSizing: 'border-box',
+  pointerEvents: 'none',
 }
 
 const panelStyle: CSSProperties = {
-  position: 'fixed',
-  top: '15vh',
-  left: '50%',
-  transform: 'translateX(-50%)',
   width: 'min(560px, calc(100vw - 32px))',
-  maxHeight: '70vh',
+  maxHeight: 'min(70dvh, calc(100dvh - var(--app-header-height) - 16px))',
+  boxSizing: 'border-box',
   display: 'flex',
   flexDirection: 'column',
   background: 'var(--surface-raised)',
   border: '1px solid var(--border-subtle)',
   borderRadius: 0,
-  boxShadow: 'var(--shadow-dialog)',
   color: 'var(--text-primary)',
   overflow: 'hidden',
+  pointerEvents: 'auto',
 }
 
 const inputStyle: CSSProperties = {
@@ -278,10 +274,11 @@ const inputStyle: CSSProperties = {
   color: 'var(--text-primary)',
   font: 'inherit',
   fontSize: 15,
-  outline: 'none',
 }
 
 const confirmStyle: CSSProperties = {
+  minHeight: 34,
+  boxSizing: 'border-box',
   padding: '8px 14px',
   borderBottom: '1px solid var(--border-subtle)',
   color: 'var(--text-secondary)',
@@ -289,6 +286,8 @@ const confirmStyle: CSSProperties = {
 }
 
 const listStyle: CSSProperties = {
+  minHeight: 0,
+  flex: 1,
   overflowY: 'auto',
   padding: '4px 0 6px',
 }
@@ -351,5 +350,6 @@ function rowStyle(active: boolean, disabled: boolean): CSSProperties {
     fontSize: 14,
     opacity: disabled ? 0.5 : 1,
     cursor: disabled ? 'default' : 'pointer',
+    fontWeight: active ? 600 : 400,
   }
 }

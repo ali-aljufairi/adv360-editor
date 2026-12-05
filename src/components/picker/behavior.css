@@ -10,9 +10,11 @@
 
 .bp-tab,
 .bp-mode {
-  border: 1px solid var(--border-base);
+  box-sizing: border-box;
+  border: 0;
+  border-bottom: 1px solid transparent;
   background: transparent;
-  border-radius: 999px;
+  border-radius: 0;
   padding: 5px 10px;
   font-size: 12px;
   font-weight: 600;
@@ -22,9 +24,9 @@
 
 .bp-tab[aria-checked='true'],
 .bp-mode[aria-pressed='true'] {
-  background: var(--text-primary);
-  color: var(--surface-panel);
-  border-color: var(--text-primary);
+  color: var(--text-primary);
+  border-bottom-color: var(--accent-primary);
+  font-weight: 700;
 }
 
 .bp-tab:focus-visible,
@@ -70,8 +72,8 @@
   font: inherit;
   color: var(--text-primary);
   background: var(--surface-raised);
-  border: 1px solid var(--border-base);
-  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0;
   padding: 3px 6px;
 }
 

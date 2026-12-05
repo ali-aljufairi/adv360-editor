@@ -211,12 +211,14 @@ describe('sync store', () => {
       lastCommit: null,
       undoSha: null,
       access: null,
+      accessError: null,
       buildError: null,
       history: [],
       historyLoading: false,
       historyError: null,
       remoteSha: null,
       buildTimedOut: false,
+      checkingAccess: false,
     })
   })
 })

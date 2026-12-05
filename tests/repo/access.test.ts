@@ -27,6 +27,7 @@ describe('GitHub App repository diagnostics', () => {
       reason: 'not-installed',
       canPush: false,
       settingsUrl: 'https://github.com/apps/adv360-editor/installations/new',
+      message: expect.stringContaining('No GitHub App installation found'),
     })
   })
   it('distinguishes installation from repository selection and uses its exact settings URL', async () => {
@@ -60,7 +61,8 @@ describe('GitHub App repository diagnostics', () => {
     ])
     expect(await getRepositoryAccess(fake.client, profile)).toMatchObject({
       canPush: false,
-      reason: 'contents-readonly',
+      reason: 'user-readonly',
+      message: expect.stringContaining('Your GitHub account needs write access'),
     })
   })
   it('pages past unrelated installations and repositories', async () => {

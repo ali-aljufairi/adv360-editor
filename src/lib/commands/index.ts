@@ -144,6 +144,57 @@ export function buildCommands(ctx: CommandContext): Command[] {
       group: 'Behaviors',
       run: () => ctx.openBehaviors(),
     },
+    ...(ctx.signIn
+      ? [
+          {
+            id: 'github.sign-in',
+            title: 'Sign in with GitHub',
+            group: 'GitHub' as const,
+            run: () => ctx.signIn?.(),
+          },
+        ]
+      : []),
+    ...(ctx.reload
+      ? [
+          {
+            id: 'github.reload',
+            title: 'Reload from GitHub',
+            group: 'GitHub' as const,
+            run: () => ctx.reload?.(),
+          },
+        ]
+      : []),
+    ...(ctx.signOut
+      ? [
+          {
+            id: 'github.sign-out',
+            title: 'Sign out of GitHub',
+            group: 'GitHub' as const,
+            run: () => ctx.signOut?.(),
+          },
+        ]
+      : []),
+    ...(ctx.commit
+      ? [
+          {
+            id: 'github.commit',
+            title: 'Commit & push changes',
+            group: 'GitHub' as const,
+            disabled: !ctx.dirty,
+            run: () => ctx.commit?.(),
+          },
+        ]
+      : []),
+    ...(ctx.openBuild
+      ? [
+          {
+            id: 'build.open',
+            title: 'Open build & history',
+            group: 'Build' as const,
+            run: () => ctx.openBuild?.(),
+          },
+        ]
+      : []),
     ...SCHEME_NAMES.map((scheme): Command => ({
       id: `settings.scheme.${scheme}`,
       title: `Navigation: ${SCHEME_LABELS[scheme]}`,

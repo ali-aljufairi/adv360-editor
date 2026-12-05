@@ -21,17 +21,27 @@
 
 :root {
   /* Floating surfaces (popovers, drawers) reuse the theme's dialog shadow. */
-  --shadow-float: var(
-    --shadow-dialog,
-    0 24px 60px -16px rgb(0 0 0 / 0.45),
-    0 2px 8px rgb(0 0 0 / 0.2)
-  );
+  --shadow-float: var(--shadow-dialog);
+  --app-header-height: 64px;
+}
+
+@media (width < 64rem) {
+  :root {
+    --app-header-height: 76px;
+  }
+}
+
+@media (width < 40rem) {
+  :root {
+    --app-header-height: 104px;
+  }
 }
 
 /* Scrollbars come from the active theme, so every preset gets them automatically. */
 :root {
   --scrollbar-thumb: color-mix(in srgb, var(--text-secondary) 35%, transparent);
   --scrollbar-thumb-hover: color-mix(in srgb, var(--text-secondary) 60%, transparent);
+  --scrollbar-width: 6px;
 }
 
 :root[data-theme='light'] {
@@ -42,6 +52,11 @@
   color-scheme: dark;
 }
 
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 html,
 body,
 * {
@@ -50,8 +65,8 @@ body,
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: var(--scrollbar-width);
+  height: var(--scrollbar-width);
 }
 
 ::-webkit-scrollbar-track,

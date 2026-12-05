@@ -1,14 +1,13 @@
-/* Binding picker. Tokens follow docs/theme.md; fallbacks keep it readable without the theme. */
+/* Binding picker uses the runtime theme contract from docs/theme.md. */
 
 .bp {
-  --bp-panel: var(--surface-panel, Canvas);
-  --bp-text: var(--text-primary, CanvasText);
-  --bp-muted: var(--text-muted, GrayText);
-  --bp-border: var(--border-subtle, rgb(127 127 127 / 0.2));
-  --bp-hover: var(--surface-hover, rgb(127 127 127 / 0.1));
-  --bp-accent: var(--accent-primary, #5b8cff);
+  --bp-panel: var(--surface-panel);
+  --bp-text: var(--text-primary);
+  --bp-muted: var(--text-muted);
+  --bp-border: var(--border-subtle);
+  --bp-hover: var(--surface-hover);
+  --bp-accent: var(--accent-primary);
   --bp-ring: var(--focus-ring, var(--bp-accent));
-  --bp-shadow: var(--shadow-dialog, 0 16px 48px rgb(0 0 0 / 0.22));
   --bp-row-height: 36px;
 
   box-sizing: border-box;
@@ -19,10 +18,9 @@
   max-height: min(580px, 80vh);
   padding: 12px;
   gap: 8px;
-  border-radius: 14px;
+  border-radius: 2px;
   background: var(--bp-panel);
   color: var(--bp-text);
-  box-shadow: var(--bp-shadow);
   font-size: 13px;
   line-height: 1.4;
 }
@@ -32,6 +30,15 @@
 .bp *::after {
   transition-duration: 120ms;
   transition-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp *,
+  .bp *::before,
+  .bp *::after {
+    transition-duration: 0ms;
+    scroll-behavior: auto;
+  }
 }
 
 .bp button,
@@ -73,7 +80,7 @@
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: 2px;
   border: 1px solid var(--bp-border);
   background: var(--bp-hover);
   color: var(--bp-text);
@@ -81,7 +88,6 @@
     500 12px/1 ui-sans-serif,
     system-ui,
     sans-serif;
-  box-shadow: 0 1px 0 var(--bp-border);
 }
 
 .bp-current-label {
@@ -92,7 +98,7 @@
 
 .bp-current-warning {
   flex: none;
-  color: var(--status-warning, #a86d00);
+  color: var(--status-warning);
   font-size: 11px;
 }
 
@@ -104,14 +110,15 @@
   height: 40px;
   padding: 0 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 2px;
   background: var(--bp-hover);
   font-size: 15px;
   outline: none;
 }
 
 .bp-search-input:focus-visible {
-  box-shadow: 0 0 0 2px var(--bp-ring);
+  outline: 2px solid var(--bp-ring);
+  outline-offset: 1px;
 }
 
 /* Modifier chips, one row under the search */
@@ -130,12 +137,14 @@
   height: 28px;
   padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  box-sizing: border-box;
   background: transparent;
   color: var(--bp-muted);
   font-size: 15px;
   cursor: pointer;
-  transition-property: background-color, color;
+  transition-property: color, border-color;
 }
 
 .bp-chip:hover:not(:disabled) {
@@ -143,8 +152,9 @@
 }
 
 .bp-chip[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--bp-accent) 16%, transparent);
-  color: var(--bp-accent);
+  color: var(--bp-text);
+  border-bottom-color: var(--bp-accent);
+  font-weight: 600;
 }
 
 .bp-chip:disabled {
@@ -173,7 +183,7 @@
   gap: 2px;
   padding: 6px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 2px;
   background: var(--bp-hover);
   text-align: left;
   cursor: pointer;
@@ -181,7 +191,8 @@
 }
 
 .bp-slot[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bp-accent) 60%, transparent);
+  outline: 1px solid var(--bp-accent);
+  outline-offset: -1px;
 }
 
 .bp-slot-name {
@@ -227,7 +238,7 @@
   box-sizing: border-box;
   min-height: var(--bp-row-height);
   padding: 4px 10px;
-  border-radius: 8px;
+  border-radius: 2px;
   cursor: pointer;
   transition-property: background-color;
 }
@@ -242,7 +253,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bp-hover);
   color: var(--bp-muted);
   font-size: 13px;
@@ -312,7 +323,7 @@
   width: 100%;
   padding: 6px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--bp-hover);
   color: var(--bp-text);
   font:
@@ -323,18 +334,19 @@
 }
 
 .bp-raw-input[aria-invalid='true'] {
-  box-shadow: inset 0 0 0 1px var(--status-error, #d64545);
+  outline: 1px solid var(--status-error);
+  outline-offset: -1px;
 }
 
 .bp-raw-error {
   margin: 4px 2px 0;
-  color: var(--status-error, #d64545);
+  color: var(--status-error);
   font-size: 12px;
 }
 
 .bp-raw-warning {
   margin: 4px 2px 0;
-  color: var(--status-warning, #a86d00);
+  color: var(--status-warning);
   font-size: 12px;
 }
 
@@ -346,6 +358,15 @@
   font-size: 11px;
 }
 
+/* The app hosts this input surface below its fixed header. */
+.picker-popover-host .bp {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-height: 100%;
+  border-radius: 0;
+}
+
 /* Under 640px the picker becomes a bottom sheet. */
 @media (max-width: 639px) {
   .bp {
@@ -353,7 +374,7 @@
     inset: auto 0 0 0;
     width: 100%;
     max-height: 80vh;
-    border-radius: 16px 16px 0 0;
+    border-radius: 2px 2px 0 0;
   }
 }
 

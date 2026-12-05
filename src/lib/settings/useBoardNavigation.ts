@@ -2,7 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PhysicalKey } from '../zmk/types'
 import type { Action } from '../navigation/actions'
 import { eventToToken, shouldHandleKeydown } from '../navigation/keys'
-import { createSequenceMatcher, type MatchResult, type SequenceMatcher } from '../navigation/matcher'
+import {
+  createSequenceMatcher,
+  type MatchResult,
+  type SequenceMatcher,
+} from '../navigation/matcher'
 import {
   first,
   last,
@@ -14,6 +18,7 @@ import {
   type Direction,
 } from '../navigation/spatial'
 import { resolveBindings, usesCounts } from '../navigation/schemes'
+import { resolvePlatform } from '../keycodes/platform'
 import { useSettings } from './context'
 
 /** Inputs to {@link useBoardNavigation}. */
@@ -57,12 +62,13 @@ const FLUSH_DELAY_MS = 800
 export function useBoardNavigation(options: BoardNavigationOptions): BoardNavigationState {
   const { settings } = useSettings()
   const { scheme, arrowsAlwaysOn, wrap, custom } = settings.navigation
+  const platform = resolvePlatform(settings.platform)
   const enabled = options.enabled ?? true
 
   const matcher = useMemo<SequenceMatcher>(() => {
-    const bindings = resolveBindings(scheme, custom, { arrowsAlwaysOn })
+    const bindings = resolveBindings(scheme, custom, { arrowsAlwaysOn, platform })
     return createSequenceMatcher(bindings, { counts: usesCounts(scheme) })
-  }, [scheme, custom, arrowsAlwaysOn])
+  }, [scheme, custom, arrowsAlwaysOn, platform])
 
   const latest = useRef(options)
   latest.current = options

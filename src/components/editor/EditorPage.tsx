@@ -15,18 +15,25 @@ import { layerAccentOf } from '../board/bindings'
 import { ChangesBar, SyncFeedback } from '../github/ChangesBar'
 import { ChangesDetails } from '../github/ChangesDetails'
 import { ProblemsPanel } from '../panels/ProblemsPanel'
+import { issueKeysFor } from '../panels/issues'
 import { BindingPicker } from '../picker/BindingPicker'
 import { ThemePicker } from '../theme-picker/ThemePicker'
 import { CommandPalette } from '../command-palette/CommandPalette'
 import { buildCommands } from '../../lib/commands'
-import { resolvePlatform } from '../../lib/keycodes/platform'
+import { hasPrimaryModifier, resolvePlatform } from '../../lib/keycodes/platform'
 import { BehaviorsDrawer } from '../behaviors/BehaviorsDrawer'
 import { useTheme } from '../../lib/theme/ThemeProvider'
 import { useEditor } from '../../lib/editor-state'
+import {
+  collectKeyEdits,
+  replayKeyEdits,
+  stashKeyEdits,
+  takeKeyEdits,
+} from '../../lib/editor-state/tryEdits'
 import { defaultCommitMessage, useSync } from '../../lib/github-sync'
 import { BuildPanel } from '../github/BuildPanel'
 import { ExportDialog } from '../export/ExportDialog'
-import { AccountMenu, SignInButton, SyncHeader } from '../github/SyncHeader'
+import { AccountMenu, GitHubMark, SignInButton, SyncHeader } from '../github/SyncHeader'
 import { ProfileSelect } from '../github/ProfileSelect'
 import { syncErrorText } from '../github/errorText'
 import { useSettings } from '../../lib/settings/context'
@@ -68,7 +75,7 @@ interface PickerTarget {
 
 /** Reads a boolean preference, falling back when storage is unavailable. */
 /** Panels that can be docked beside the board. */
-type PanelName = 'behaviors' | 'settings' | 'build'
+type PanelName = 'behaviors' | 'settings' | 'build' | 'export' | 'shortcuts'
 
 /**
  * Class for a top-bar toggle: text with an underline when active, never a fill.
@@ -76,7 +83,7 @@ type PanelName = 'behaviors' | 'settings' | 'build'
  * @returns The Tailwind class string.
  */
 function navButton(active: boolean): string {
-  return `border-b-2 px-1 py-1 text-sm ${
+  return `border-b border-transparent px-1 py-1 text-sm ${
     active
       ? 'border-accent-primary text-primary'
       : 'border-transparent text-secondary hover:text-primary'
@@ -120,6 +127,8 @@ export function EditorPage() {
   const profileContext = useActiveProfile()
   const { activeProfile } = profileContext
   const { settings, setPlatform, updateNavigation } = useSettings()
+  /** Command on a Mac, Control elsewhere: shortcuts and their labels follow this. */
+  const displayPlatform = resolvePlatform(settings.platform)
   const theme = useTheme()
   const narrow = useNarrow()
   const { model, layout, issues, activeLayer, selectedKey, profile, files } = editor
@@ -136,7 +145,6 @@ export function EditorPage() {
   const [panel, setPanel] = useState<PanelName | null>(null)
   /** True while keyboard focus is inside the docked panel; board keys then pause. */
   const [dockFocused, setDockFocused] = useState(false)
-  const [helpOpen, setHelpOpen] = useState(false)
   const sync = useSync()
   /** The sync error the user dismissed, compared by identity. */
   const [dismissedError, setDismissedError] = useState<unknown>(null)
@@ -144,7 +152,6 @@ export function EditorPage() {
   const [combosOn, setCombosOn] = useState(true)
   const [notice, setNotice] = useState<string | null>(null)
   const [layerDialog, setLayerDialog] = useState<LayerDialogState | null>(null)
-  const [exportOpen, setExportOpen] = useState(false)
   /** The key context menu's anchor point in viewport pixels, or null when closed. */
   const [keyMenu, setKeyMenu] = useState<{ x: number; y: number } | null>(null)
   /** Key chosen by "Swap with…"; the next key clicked on the board is the other half. */
@@ -163,26 +170,64 @@ export function EditorPage() {
 
   const layerCount = model.layers.length
   const modalOpen =
-    picker !== null ||
-    paletteOpen ||
-    themeOpen ||
-    helpOpen ||
-    layerDialog !== null ||
-    keyMenu !== null
+    picker !== null || paletteOpen || themeOpen || layerDialog !== null || keyMenu !== null
   const boardKeysOff = modalOpen || dockFocused || sync.phase === 'committing'
 
   /** Opens a panel, or closes the dock when that panel is already showing. */
   const togglePanel = (name: PanelName) => {
     setDockFocused(false)
+    setThemeOpen(false)
     setPanel((current) => (current === name ? null : name))
   }
   const closePanel = () => {
     setDockFocused(false)
     setPanel(null)
   }
+  const openThemePicker = () => {
+    setPanel(null)
+    setDockFocused(false)
+    setThemeOpen(true)
+  }
 
   // Read the stored preference after mount so server and first client render agree.
   useEffect(() => setCombosOn(readCombosPreference()), [])
+
+  /** Signed out, the sample keymap is editable so visitors can try it; pushing needs sign-in. */
+  const trying = !sync.user && sync.phase === 'signed-out'
+  const canEdit = sync.phase !== 'committing' && (!!sync.source || trying)
+  const keyEditTarget = {
+    layers: model.layers,
+    changedKeys: editor.changedKeys,
+    setBinding: editor.setBinding,
+  }
+  /** Sign in, carrying key edits made while trying the editor over to the loaded repository. */
+  const signIn = () => {
+    if (trying && editor.dirty) {
+      stashKeyEdits(collectKeyEdits(keyEditTarget))
+      editor.reset() // Clears the unsaved-changes prompt; the stash holds the edits.
+    }
+    sync.signIn()
+  }
+  // Replay stashed edits once the session is known: onto the repository after sign-in, or back
+  // onto the sample when sign-in was abandoned. The first render is 'signed-out' before the
+  // session check starts, so wait until a check has run.
+  const sessionChecked = useRef(false)
+  useEffect(() => {
+    if (sync.phase === 'loading') sessionChecked.current = true
+    if (!sessionChecked.current || !(sync.source || sync.phase === 'signed-out')) return
+    const edits = takeKeyEdits()
+    if (!edits.length) return
+    const { applied, skipped } = replayKeyEdits(keyEditTarget, edits)
+    const noun = applied === 1 ? 'key change' : 'key changes'
+    const misfit = skipped ? ` ${skipped} did not fit this keymap.` : ''
+    setNotice(
+      !applied
+        ? 'Your earlier key changes did not fit this keymap.'
+        : sync.source
+          ? `Kept ${applied} ${noun} from before you signed in.${misfit} Review, then commit & push.`
+          : `Restored ${applied} ${noun}.${misfit}`,
+    )
+  }, [sync.phase, sync.source])
 
   // A bounced sign-in returns with ?auth=not-allowed: show it once, then drop the parameter.
   useEffect(() => {
@@ -215,6 +260,7 @@ export function EditorPage() {
   const diff = useMemo(() => (detailsOpen ? editor.diff() : {}), [editor, detailsOpen, files])
 
   const openPicker = (key: number) => {
+    if (!canEdit) return
     const binding = model.layers[activeLayer]?.bindings[key]
     if (!binding) return
     if (!binding.editable) {
@@ -280,17 +326,23 @@ export function EditorPage() {
       } else if (action === 'redo') {
         editor.redo()
       } else if (action === 'help') {
-        setHelpOpen(true)
+        togglePanel('shortcuts')
       }
     },
   })
 
-  // ⌘K / Ctrl-K opens the command palette from anywhere.
+  // ⌘K on a Mac, Ctrl+K elsewhere, opens the command palette from anywhere. Control+K on a Mac
+  // is left alone (it is a text-editing key there).
   // Digits 1–9 pick a layer in the arrows and emacs schemes, but only when not typing.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (sync.phase === 'committing') return
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if (
+        hasPrimaryModifier(event, displayPlatform) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === 'k'
+      ) {
         event.preventDefault()
         setPaletteOpen(true)
         return
@@ -306,7 +358,7 @@ export function EditorPage() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [editor, layerCount, boardKeysOff, scheme, sync.phase])
+  }, [editor, layerCount, boardKeysOff, scheme, sync.phase, displayPlatform])
 
   const toggleCombos = () => {
     const next = !combosOn
@@ -347,7 +399,8 @@ export function EditorPage() {
     }))
   const changeCount = editor.dirty ? Math.max(1, summary.length) : 0
   const busy = sync.phase === 'committing'
-  const canPush = !!sync.source && sync.phase === 'ready' && sync.access?.canPush !== false
+  const canPush =
+    !!sync.user && !!sync.source && sync.phase === 'ready' && sync.access?.canPush === true
   const pushChanges = () => {
     if (!canPush || !editor.dirty || busy) return
     const paths = Object.keys(editor.diff()).filter((path) => path in editor.files)
@@ -369,25 +422,36 @@ export function EditorPage() {
     editorFocusRef.current?.focus()
   }
   const restoreHistory = (sha: string) => {
-    if (editor.dirty || busy) return
+    if (editor.dirty || !canPush) return
     setDiscarded(false)
     void sync.restore(sha)
   }
 
-  const displayPlatform = resolvePlatform(settings.platform)
-  const syncError = sync.error && sync.error !== dismissedError ? sync.error : null
-  const accessMessage = sync.access !== dismissedError ? sync.access?.message : null
+  // Background re-checks replace the access object; a dismissed access problem stays dismissed
+  // until its message changes.
+  const accessKey = sync.access?.message ? `access:${sync.access.message}` : null
+  const operationError = sync.error !== dismissedError ? sync.error : null
+  const accessError = sync.accessError !== dismissedError ? sync.accessError : null
+  const accessMessage = accessKey !== dismissedError ? sync.access?.message : null
+  const accessExplainsError =
+    (operationError?.code === 'forbidden' || operationError?.code === 'not-found') &&
+    sync.access?.canPush === false &&
+    accessMessage
+  const syncError = operationError ?? accessError
   const errorText = syncError
-    ? ((syncError.code === 'forbidden' || syncError.code === 'not-found') && accessMessage) ||
-      syncErrorText(syncError)
+    ? accessExplainsError || syncErrorText(syncError)
     : (authNotice ?? accessMessage ?? null)
+  // "Builds hidden" doesn't block editing or pushing, so it reads as information, not an error.
+  const errorTone =
+    !syncError && !authNotice && sync.access?.reason === 'actions-readonly' ? 'info' : 'error'
   const dismissError = () => {
-    setDismissedError(sync.error ?? sync.access)
+    setDismissedError(syncError ?? accessKey)
     setAuthNotice(null)
   }
   const retryFromError = () => {
-    dismissError()
-    if (sync.error?.code === 'not-signed-in') sync.signIn()
+    setAuthNotice(null)
+    if (syncError?.code === 'not-signed-in') signIn()
+    else if (sync.user) void sync.recheckAccess(true)
     else void sync.reload()
   }
 
@@ -492,16 +556,15 @@ export function EditorPage() {
     else clearSelectedKeys()
   }
 
-  // TODO(m4, ⌘K): add commands once src/lib/commands accepts them: Sign in with GitHub,
-  // Sign out, Reload from GitHub, Commit & push, Show build.
   const commands = buildCommands({
     layers: tabs.map(({ index, name }) => ({ index, name })),
     activeLayer,
     setActiveLayer: editor.setActiveLayer,
-    addLayer: () => setLayerDialog({ kind: 'add' }),
-    renameLayer: (index) => setLayerDialog({ kind: 'rename', index }),
-    moveLayer: (index, to) => runLayerAction(() => editor.moveLayer(index, to)),
+    addLayer: () => canEdit && setLayerDialog({ kind: 'add' }),
+    renameLayer: (index) => canEdit && setLayerDialog({ kind: 'rename', index }),
+    moveLayer: (index, to) => canEdit && runLayerAction(() => editor.moveLayer(index, to)),
     deleteLayer: (index) =>
+      canEdit &&
       runLayerAction(
         () =>
           setLayerDialog({
@@ -511,8 +574,8 @@ export function EditorPage() {
           }),
         false,
       ),
-    canUndo: editor.canUndo,
-    canRedo: editor.canRedo,
+    canUndo: canEdit && editor.canUndo,
+    canRedo: canEdit && editor.canRedo,
     undo: editor.undo,
     redo: editor.redo,
     dirty: editor.dirty,
@@ -520,13 +583,13 @@ export function EditorPage() {
     discardChanges,
     combosShown: combosOn,
     toggleCombos,
-    openBehaviors: () => setPanel('behaviors'),
-    openThemePicker: () => setThemeOpen(true),
-    openExport: () => setExportOpen(true),
+    openBehaviors: () => togglePanel('behaviors'),
+    openThemePicker,
+    openExport: () => togglePanel('export'),
     themeMode: theme.preference.mode,
     setThemeMode: (mode) => theme.setPreference({ ...theme.preference, mode }),
-    openSettings: () => setPanel('settings'),
-    openHelp: () => setHelpOpen(true),
+    openSettings: () => togglePanel('settings'),
+    openHelp: () => togglePanel('shortcuts'),
     scheme,
     setScheme: (next) => updateNavigation({ scheme: next }),
     arrowsAlwaysOn,
@@ -536,18 +599,25 @@ export function EditorPage() {
     platform: settings.platform,
     setPlatform,
     displayPlatform,
-    batch: {
-      selectedCount: editor.selectedKeys.size,
-      canPaste: editor.clipboard.length > 0,
-      copy: copySelection,
-      paste: pasteAtSelection,
-      cut: cutSelection,
-      clear: clearSelectedKeys,
-      swap: swapSelected,
-      swapAcrossLayers: openSwapLayers,
-      assign: openAssign,
-      copyLayer: openCopyLayer,
-    },
+    signIn: !sync.user ? signIn : undefined,
+    reload: sync.user ? sync.reload : undefined,
+    signOut: sync.user ? sync.signOut : undefined,
+    commit: canPush ? pushChanges : undefined,
+    openBuild: sync.user && sync.source ? () => togglePanel('build') : undefined,
+    batch: canEdit
+      ? {
+          selectedCount: editor.selectedKeys.size,
+          canPaste: editor.clipboard.length > 0,
+          copy: copySelection,
+          paste: pasteAtSelection,
+          cut: cutSelection,
+          clear: clearSelectedKeys,
+          swap: swapSelected,
+          swapAcrossLayers: openSwapLayers,
+          assign: openAssign,
+          copyLayer: openCopyLayer,
+        }
+      : undefined,
   })
 
   const shortcutOf = (letter: string) =>
@@ -605,13 +675,19 @@ export function EditorPage() {
   ]
 
   return (
-    <div className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden bg-canvas text-primary">
+    <div className="grid h-dvh w-full min-w-0 grid-rows-[var(--app-header-height)_minmax(0,1fr)] overflow-hidden bg-canvas text-primary">
       <header
         inert={busy}
-        className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-subtle px-4 py-3 sm:px-6"
+        className="relative z-10 grid min-w-0 items-center gap-x-4 border-b border-subtle px-5 lg:grid-cols-[auto_minmax(0,1fr)_auto] sm:max-lg:grid-cols-[minmax(0,1fr)_auto] sm:max-lg:grid-rows-[1fr_32px] max-sm:grid-cols-[minmax(0,1fr)] max-sm:grid-rows-[40px_32px_1fr] max-sm:px-4"
       >
-        <div className="flex items-baseline gap-2">
-          <span className="text-base font-semibold">adv360</span>
+        <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2.5 max-sm:gap-2">
+          <span aria-hidden="true" className="flex h-4 shrink-0 items-end gap-[2px]">
+            <span className="h-2 w-[3px]" style={{ background: 'var(--layer-1)' }} />
+            <span className="h-3 w-[3px]" style={{ background: 'var(--layer-2)' }} />
+            <span className="h-4 w-[3px]" style={{ background: 'var(--layer-3)' }} />
+            <span className="h-3 w-[3px]" style={{ background: 'var(--layer-4)' }} />
+          </span>
+          <span className="shrink-0 text-base font-semibold tracking-tight">adv360</span>
           {profileContext.profiles.length > 1 ? (
             <ProfileSelect
               profiles={profileContext.profiles}
@@ -620,67 +696,79 @@ export function EditorPage() {
               status={sync.phase === 'loading' ? `Loading ${activeProfile.name}…` : null}
             />
           ) : (
-            <span className="text-sm text-secondary">{profile.name}</span>
+            <span
+              className="min-w-0 max-w-56 truncate text-[13px] text-secondary"
+              title={profile.name}
+            >
+              {profile.name}
+            </span>
           )}
           <span
-            aria-label={`Protected branch ${activeProfile.branch}`}
-            className="text-xs text-muted"
+            aria-label={`Branch ${sync.source?.branch ?? activeProfile.branch}${sync.source ? ` at ${sync.source.headSha}` : ''}`}
+            className="min-w-0 max-w-36 truncate font-mono text-[11px] text-muted max-sm:hidden"
+            title={
+              sync.source ? `${sync.source.branch} @ ${sync.source.headSha}` : activeProfile.branch
+            }
           >
-            {activeProfile.branch}
+            {sync.source
+              ? `${sync.source.branch} @ ${sync.source.headSha.slice(0, 7)}`
+              : activeProfile.branch}
           </span>
+          {sync.user || sync.phase !== 'loading' ? (
+            <div className="min-w-0 shrink-0 max-sm:ml-auto">
+              {sync.user ? (
+                <AccountMenu user={sync.user} onReload={sync.reload} onSignOut={sync.signOut} />
+              ) : (
+                <SignInButton onSignIn={signIn} />
+              )}
+            </div>
+          ) : null}
         </div>
-        {!sync.user && sync.phase !== 'loading' ? <SignInButton onSignIn={sync.signIn} /> : null}
-        {sync.user ? (
-          <AccountMenu user={sync.user} onReload={sync.reload} onSignOut={sync.signOut} />
-        ) : null}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <SyncHeader
+          phase={sync.phase}
+          user={sync.user}
+          source={sync.source}
+          errorText={errorText}
+          errorTone={errorTone}
+          checking={sync.checkingAccess}
+          accessUrl={
+            syncError?.code === 'forbidden' || syncError?.code === 'not-found' || accessMessage
+              ? (sync.access?.settingsUrl ??
+                `https://github.com/${activeProfile.repo.owner}/${activeProfile.repo.name}/settings/installations`)
+              : null
+          }
+          diagnostic={syncError?.message}
+          onRetry={syncError || accessMessage ? retryFromError : null}
+          remoteSha={sync.remoteSha}
+          onApplyRemote={() => {
+            if (editor.dirty) editor.reset()
+            sync.applyRemote()
+          }}
+          onDismiss={dismissError}
+          className="col-start-1 row-start-2 sm:max-lg:col-span-2 lg:col-start-2 lg:row-start-1"
+        />
+        <div className="col-start-1 row-start-3 flex min-w-0 items-center gap-3 whitespace-nowrap max-sm:gap-2 sm:col-start-2 sm:row-start-1 sm:justify-end lg:col-start-3">
           <button
             type="button"
             aria-label="Open command palette"
             onClick={() => setPaletteOpen(true)}
-            className="rounded-none border border-subtle px-2 py-1 font-mono text-xs text-muted hover:bg-hover"
+            className="shrink-0 border border-subtle px-2 py-1 font-mono text-xs text-muted hover:bg-hover"
           >
             {displayPlatform === 'mac' ? '⌘K' : 'Ctrl K'}
           </button>
-          {sync.user && sync.source ? (
-            <button
-              type="button"
-              aria-pressed={panel === 'build'}
-              onClick={() => togglePanel('build')}
-              className={navButton(panel === 'build')}
-            >
-              Build & history
-            </button>
-          ) : null}
-          <SyncHeader
-            phase={sync.phase}
-            user={sync.user}
-            source={sync.source}
-            errorText={errorText}
-            accessUrl={
-              syncError?.code === 'forbidden' ||
-              syncError?.code === 'not-found' ||
-              sync.access?.message
-                ? (sync.access?.settingsUrl ??
-                  `https://github.com/${activeProfile.repo.owner}/${activeProfile.repo.name}/settings/installations`)
-                : null
-            }
-            diagnostic={syncError?.message}
-
-            onRetry={syncError || sync.access?.message ? retryFromError : null}
-            remoteSha={sync.remoteSha}
-            onApplyRemote={() => {
-              if (editor.dirty) editor.reset()
-              sync.applyRemote()
-            }}
-            onDismiss={dismissError}
-          />
           <button
             type="button"
-            onClick={() => setThemeOpen(true)}
-            className="inline-flex items-center gap-2 px-2.5 py-1 text-sm hover:bg-hover"
+            onClick={openThemePicker}
+            title={theme.active.name}
+            aria-label={`Theme: ${theme.active.name}`}
+            className="inline-flex max-w-32 items-center border-b border-transparent px-1 py-1 text-[13px] hover:text-primary max-sm:size-7 max-sm:justify-center"
           >
-            {theme.active.name}
+            <span className="truncate max-sm:hidden">{theme.active.name}</span>
+            <span
+              aria-hidden="true"
+              className="hidden size-2.5 shrink-0 border border-subtle max-sm:block"
+              style={{ background: 'var(--accent-primary)' }}
+            />
           </button>
           <button
             type="button"
@@ -694,7 +782,7 @@ export function EditorPage() {
             type="button"
             aria-pressed={combosOn}
             onClick={toggleCombos}
-            className={`px-1 py-1 text-sm hover:text-primary ${combosOn ? 'text-primary' : 'text-muted'}`}
+            className={`px-1 py-1 text-[13px] hover:text-primary ${combosOn ? 'text-primary' : 'text-muted'}`}
           >
             Combos
           </button>
@@ -709,9 +797,7 @@ export function EditorPage() {
         </div>
       </header>
 
-      <div
-        className={`shell-layer relative flex min-h-0 max-md:[&:has([data-problems-collapsed])_main]:pt-12 ${panel === 'build' ? 'max-md:flex-col' : ''}`}
-      >
+      <div className="shell-layer relative flex min-h-0 min-w-0 max-md:flex-col">
         {sync.source ? <ProblemsPanel issues={issues} onJump={jump} /> : null}
         <div className="shell-layer relative flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-auto">
@@ -719,12 +805,12 @@ export function EditorPage() {
               ref={editorFocusRef}
               tabIndex={-1}
               inert={busy}
-              className="mx-auto flex max-w-6xl flex-col gap-5 px-4 pt-5 pb-6 sm:px-6"
+              className="mx-auto flex h-full min-h-0 w-full min-w-0 max-w-[1440px] flex-col px-5 max-sm:h-auto max-sm:min-h-full max-sm:px-4"
             >
               {editor.staleDraft ? (
                 <div
                   role="alert"
-                  className="flex flex-wrap items-center gap-3 rounded-lg border border-subtle bg-raised p-3 text-sm"
+                  className="my-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-l-2 border-accent-primary py-1 pl-3 text-sm"
                 >
                   <p className="mr-auto text-secondary">
                     A saved draft from an earlier version of this keymap was found.
@@ -732,88 +818,112 @@ export function EditorPage() {
                   <button
                     type="button"
                     onClick={() => runDraftAction(editor.restoreDraft)}
-                    className="rounded-md border border-subtle px-2.5 py-1 hover:bg-hover"
+                    className="border border-subtle px-2.5 py-1 hover:bg-hover"
                   >
                     Restore
                   </button>
                   <button
                     type="button"
                     onClick={() => runDraftAction(editor.discardDraft)}
-                    className="rounded-md px-2.5 py-1 text-secondary hover:bg-hover"
+                    className="px-2.5 py-1 text-secondary hover:bg-hover"
                   >
                     Discard
                   </button>
                 </div>
               ) : null}
 
-              {sync.source ? (
-                <>
-                  <div className="flex justify-center">
-                    <LayerTabs
-                      layers={tabs}
-                      active={activeLayer}
-                      onChange={editor.setActiveLayer}
-                      onAdd={() => setLayerDialog({ kind: 'add' })}
-                      onRename={(index) => setLayerDialog({ kind: 'rename', index })}
-                      onMove={(index, to) => runLayerAction(() => editor.moveLayer(index, to))}
-                      onDelete={(index) =>
-                        runLayerAction(
-                          () =>
-                            setLayerDialog({
-                              kind: 'delete',
-                              index,
-                              references: editor.layerReferences(index),
-                            }),
-                          false,
-                        )
-                      }
-                      onCopy={(index) => setLayerDialog({ kind: 'copy', index })}
-                    />
-                  </div>
+              {!sync.user && sync.phase !== 'loading' ? (
+                <section
+                  aria-label="About this editor"
+                  className="mx-auto mt-8 flex w-full max-w-xl shrink-0 flex-col items-center gap-2 text-center max-sm:mt-6"
+                >
+                  <h1 className="text-xl font-semibold tracking-tight text-balance text-primary max-sm:text-lg">
+                    A visual keymap editor for the Kinesis Advantage360 Pro
+                  </h1>
+                  <p className="text-sm leading-relaxed text-pretty text-secondary">
+                    Double-click any key to remap it, or explore layers, combos and macros. Nothing
+                    is saved until you sign in with GitHub: your changes carry over, and you push
+                    them to your own config repo, where GitHub Actions builds the firmware.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={signIn}
+                    className="mt-2 inline-flex items-center gap-2 border border-accent-primary px-4 py-1.5 text-sm font-medium text-primary hover:bg-hover"
+                  >
+                    <GitHubMark />
+                    Sign in with GitHub
+                  </button>
+                </section>
+              ) : null}
 
-                  <section aria-label="Keyboard" className="w-full">
-                    <Board
-                      layout={layout}
-                      bindings={bindings}
-                      legendContext={legend}
-                      selectedKey={selectedKey}
-                      selectedKeys={editor.selectedKeys}
-                      changedKeys={changed}
-                      combos={model.combos}
-                      layerAccent={layerAccentOf(activeLayer)}
-                      layerIndex={activeLayer}
-                      showCombos={combosOn}
-                      onSelectKey={selectFromBoard}
-                      onActivateKey={openPicker}
-                      onKeyContextMenu={openKeyMenu}
-                      onBatchCommand={runBoardCommand}
-                    />
-                  </section>
-                </>
-              ) : (
+              <>
+                <div className="mt-3 flex w-full min-w-0 shrink-0 justify-center">
+                  <LayerTabs
+                    layers={tabs}
+                    active={activeLayer}
+                    onChange={editor.setActiveLayer}
+                    onAdd={canEdit ? () => setLayerDialog({ kind: 'add' }) : undefined}
+                    onRename={
+                      canEdit ? (index) => setLayerDialog({ kind: 'rename', index }) : undefined
+                    }
+                    onMove={
+                      canEdit
+                        ? (index, to) => runLayerAction(() => editor.moveLayer(index, to))
+                        : undefined
+                    }
+                    onDelete={
+                      canEdit
+                        ? (index) =>
+                            runLayerAction(
+                              () =>
+                                setLayerDialog({
+                                  kind: 'delete',
+                                  index,
+                                  references: editor.layerReferences(index),
+                                }),
+                              false,
+                            )
+                        : undefined
+                    }
+                    onCopy={
+                      canEdit ? (index) => setLayerDialog({ kind: 'copy', index }) : undefined
+                    }
+                  />
+                </div>
+
                 <section
                   aria-label="Keyboard"
-                  className="flex min-h-[40vh] flex-col items-center justify-center gap-2 text-center"
+                  className="mt-2 flex w-full min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden max-sm:flex-none max-sm:overflow-x-hidden"
                 >
-                  <p className="text-base text-primary">
-                    {sync.phase === 'loading'
-                      ? 'Loading your keymap…'
-                      : sync.phase === 'error'
-                        ? 'Could not load your keymap'
-                        : 'Waiting for sign in'}
-                  </p>
-                  <p className="text-sm text-secondary">
-                    {sync.phase === 'loading'
-                      ? 'Fetching it from GitHub.'
-                      : sync.phase === 'error'
-                        ? 'Reload to try again.'
-                        : 'Sign in with GitHub to load and edit your keymap.'}
-                  </p>
+                  <Board
+                    layout={layout}
+                    bindings={bindings}
+                    legendContext={legend}
+                    selectedKey={selectedKey}
+                    selectedKeys={editor.selectedKeys}
+                    changedKeys={changed}
+                    combos={model.combos}
+                    layerAccent={layerAccentOf(activeLayer)}
+                    layerIndex={activeLayer}
+                    showCombos={combosOn}
+                    issueKeys={issueKeysFor(issues, activeLayer, (issue) =>
+                      layerOfIssue(model, issue),
+                    )}
+                    onSelectKey={selectFromBoard}
+                    onActivateKey={canEdit ? openPicker : undefined}
+                    onKeyContextMenu={canEdit ? openKeyMenu : undefined}
+                    onBatchCommand={canEdit ? runBoardCommand : undefined}
+                    platform={displayPlatform}
+                  />
                 </section>
-              )}
+              </>
 
               {/* Always mounted: screen readers announce changes to a live region that exists. */}
-              <p role="status" className="text-sm text-secondary">
+              <p
+                role="status"
+                className="min-h-5 shrink-0 truncate py-1 text-[12px] text-secondary"
+                title={notice ?? undefined}
+              >
                 {notice}
               </p>
             </main>
@@ -840,7 +950,7 @@ export function EditorPage() {
             onCommit={pushChanges}
             onDiscard={discardChanges}
             onDetails={() => setDetailsOpen((value) => !value)}
-            onSignIn={sync.signIn}
+            onSignIn={signIn}
           />
           <SyncFeedback
             message={
@@ -863,7 +973,7 @@ export function EditorPage() {
                   ? () => restoreHistory(sync.undoSha!)
                   : undefined
             }
-            disabled={busy || editor.dirty}
+            disabled={(!discarded && !canPush) || busy || editor.dirty}
           />
         </div>
 
@@ -882,12 +992,7 @@ export function EditorPage() {
                 historyError={sync.historyError ? syncErrorText(sync.historyError) : null}
                 onRefreshHistory={sync.refreshHistory}
                 onRestore={restoreHistory}
-                restoreDisabled={
-                  busy ||
-                  editor.dirty ||
-                  sync.phase === 'remote-changed' ||
-                  sync.access?.canPush === false
-                }
+                restoreDisabled={editor.dirty || !canPush}
                 currentSha={sync.source?.headSha}
                 buildError={
                   sync.buildError
@@ -916,6 +1021,24 @@ export function EditorPage() {
               onClose={closePanel}
             />
           ) : null}
+          {panel === 'export' ? (
+            <ExportDialog
+              model={model}
+              layout={layout}
+              tokens={theme.tokens}
+              layers={tabs.map(({ index, name }) => ({ index, name }))}
+              onClose={closePanel}
+            />
+          ) : null}
+          {panel === 'shortcuts' ? (
+            <CheatSheet
+              scheme={scheme}
+              custom={custom}
+              arrowsAlwaysOn={arrowsAlwaysOn}
+              platform={displayPlatform}
+              onClose={closePanel}
+            />
+          ) : null}
         </div>
 
         {picker ? (
@@ -923,7 +1046,6 @@ export function EditorPage() {
             key={`${picker.layer}:${picker.key}`}
             anchor={picker.anchor}
             sheet={narrow}
-            onClose={() => setPicker(null)}
           >
             <BindingPicker
               value={pickerValue}
@@ -1002,24 +1124,6 @@ export function EditorPage() {
               )
             }
             onClose={() => setLayerDialog(null)}
-          />
-        ) : null}
-
-        {exportOpen ? (
-          <ExportDialog
-            model={model}
-            layout={layout}
-            tokens={theme.tokens}
-            layers={tabs.map(({ index, name }) => ({ index, name }))}
-            onClose={() => setExportOpen(false)}
-          />
-        ) : null}
-        {helpOpen ? (
-          <CheatSheet
-            scheme={scheme}
-            custom={custom}
-            arrowsAlwaysOn={arrowsAlwaysOn}
-            onClose={() => setHelpOpen(false)}
           />
         ) : null}
       </div>

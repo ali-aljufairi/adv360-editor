@@ -26,13 +26,13 @@ function Demo() {
   const editor = useEditor()
   const [open, setOpen] = useState(true)
   return (
-    <div className="min-h-dvh bg-canvas p-6 text-primary">
+    <div className="h-dvh overflow-y-auto bg-canvas p-6 text-primary">
       <div className="flex items-center gap-3">
         <h1 className="text-lg font-semibold">Behaviors (dev)</h1>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="rounded-md border border-subtle px-2.5 py-1 text-sm hover:bg-hover"
+          className="rounded-xs border border-subtle px-2.5 py-1 text-sm hover:bg-hover"
         >
           Behaviors
         </button>
@@ -43,7 +43,7 @@ function Demo() {
           type="button"
           onClick={() => editor.reset()}
           disabled={!editor.dirty}
-          className="rounded-md px-2.5 py-1 text-sm text-secondary hover:bg-hover disabled:opacity-40"
+          className="rounded-xs px-2.5 py-1 text-sm text-secondary hover:bg-hover disabled:opacity-40"
         >
           Reset to fixture
         </button>

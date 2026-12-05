@@ -89,7 +89,7 @@ function Panel({ onClose }: { onClose(): void }) {
               role="tab"
               aria-selected={tab === entry.id}
               onClick={() => switchTab(entry.id)}
-              className={`border-b-2 px-3 py-2 text-sm ${tab === entry.id ? 'border-accent-primary font-medium' : 'border-transparent text-secondary hover:bg-hover'}`}
+              className={`border-b px-3 py-2 text-sm ${tab === entry.id ? 'border-accent-primary font-medium text-primary' : 'border-transparent text-secondary hover:text-primary'}`}
             >
               {entry.label}
             </button>
@@ -156,7 +156,7 @@ function Panel({ onClose }: { onClose(): void }) {
 }
 
 const ROW =
-  'flex w-full flex-col gap-0.5 rounded-md border border-subtle px-3 py-2 text-left hover:bg-hover'
+  'flex w-full flex-col gap-0.5 rounded-xs border border-subtle px-3 py-2 text-left hover:bg-hover'
 
 function HoldTapList({
   items,
@@ -223,7 +223,7 @@ function ComboList({
       <button
         type="button"
         onClick={onAdd}
-        className="self-start rounded-md border border-subtle px-3 py-1 text-sm hover:bg-hover"
+        className="self-start rounded-xs border border-subtle px-3 py-1 text-sm hover:bg-hover"
       >
         Add combo
       </button>
