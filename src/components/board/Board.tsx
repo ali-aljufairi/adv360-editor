@@ -21,7 +21,6 @@ import {
   keyBox,
   keyCenter,
   keyExtent,
-  tiltLayoutHalves,
   type Point,
 } from './geometry'
 import {
@@ -267,7 +266,7 @@ export function Board({
 
   const displayLayout = useMemo(() => {
     if (frameWidth > 0 && frameWidth < 500) return stackLayoutHalves(layout)
-    return { ...layout, keys: tiltLayoutHalves(layout.keys) }
+    return layout
   }, [frameWidth, layout])
   const bounds = useMemo(() => boardBounds(displayLayout.keys), [displayLayout.keys])
   const unit =
