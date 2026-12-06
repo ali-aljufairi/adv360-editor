@@ -894,6 +894,12 @@ export function EditorPage() {
                 <section
                   aria-label="Keyboard"
                   className="mt-2 flex w-full min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden max-sm:flex-none max-sm:overflow-x-hidden"
+                  onPointerDown={(event) => {
+                    // A press on the empty board, not on a key, drops the selection.
+                    if ((event.target as HTMLElement).closest('[data-key-index]')) return
+                    if (selectedKey !== null || editor.selectedKeys.size > 0)
+                      editor.clearSelection()
+                  }}
                 >
                   <Board
                     layout={layout}
@@ -1046,6 +1052,7 @@ export function EditorPage() {
             key={`${picker.layer}:${picker.key}`}
             anchor={picker.anchor}
             sheet={narrow}
+            onClose={() => setPicker(null)}
           >
             <BindingPicker
               value={pickerValue}

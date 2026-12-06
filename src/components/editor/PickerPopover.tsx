@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 /** Props for the container that hosts the binding picker. */
@@ -7,6 +7,8 @@ export interface PickerPopoverProps {
   anchor: { top: number; bottom: number; left: number } | null
   /** Use a bottom sheet instead of a popover next to the key. */
   sheet: boolean
+  /** Called when a press lands outside the popover. */
+  onClose(): void
   children: ReactNode
 }
 
@@ -23,7 +25,7 @@ const MIN_POPOVER_HEIGHT = 280
  * @param props - The key's box, the layout mode and the close handler.
  * @returns The host element.
  */
-export function PickerPopover({ anchor, sheet, children }: PickerPopoverProps) {
+export function PickerPopover({ anchor, sheet, onClose, children }: PickerPopoverProps) {
   // Read during the first render, before the picker moves focus into its search field.
   const [opener] = useState<HTMLElement | null>(() =>
     typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null),
@@ -37,6 +39,24 @@ export function PickerPopover({ anchor, sheet, children }: PickerPopoverProps) {
     },
     [opener],
   )
+  const popover = useRef<HTMLDivElement>(null)
+  // The popover is non-modal, so nothing else closes it when you change your mind: a press
+  // anywhere outside it does. The sheet covers the page, so it has no outside to press.
+  useEffect(() => {
+    if (sheet) return undefined
+    const closeOnPress = (event: PointerEvent) => {
+      if (!popover.current?.contains(event.target as Node)) onClose()
+    }
+    document.addEventListener('pointerdown', closeOnPress)
+    return () => document.removeEventListener('pointerdown', closeOnPress)
+  }, [sheet, onClose])
+  // Re-measure when the window changes size, so the popover always fits the screen.
+  const [, setResizes] = useState(0)
+  useEffect(() => {
+    const remeasure = () => setResizes((count) => count + 1)
+    window.addEventListener('resize', remeasure)
+    return () => window.removeEventListener('resize', remeasure)
+  }, [])
   if (typeof document === 'undefined') return null
   if (sheet) {
     return createPortal(
@@ -63,16 +83,28 @@ export function PickerPopover({ anchor, sheet, children }: PickerPopoverProps) {
       : Number.parseFloat(
           getComputedStyle(document.documentElement).getPropertyValue('--app-header-height'),
         ) || 76
-  const top = Math.max(headerBottom + GAP, anchor ? anchor.bottom + GAP : headerBottom + GAP)
-  const maxHeight = Math.max(
-    MIN_POPOVER_HEIGHT,
-    Math.min(viewportHeight - top - GAP, viewportHeight * 0.7),
-  )
+  const floor = headerBottom + GAP
+  const ceiling = viewportHeight - GAP
+  const wanted = viewportHeight * 0.7
+  // Room under the key and over it. The popover goes under when that fits, over when that has
+  // more room, and otherwise covers the key, but it never leaves the screen.
+  const below = anchor ? ceiling - (anchor.bottom + GAP) : ceiling - floor
+  const above = anchor ? anchor.top - GAP - floor : 0
+  let top = floor
+  let maxHeight = Math.min(wanted, ceiling - floor)
+  if (anchor && below >= Math.min(MIN_POPOVER_HEIGHT, wanted)) {
+    top = anchor.bottom + GAP
+    maxHeight = Math.min(wanted, below)
+  } else if (anchor && above > below && above >= MIN_POPOVER_HEIGHT) {
+    maxHeight = Math.min(wanted, above)
+    top = anchor.top - GAP - maxHeight
+  }
   return createPortal(
     <div className="picker-popover-host pointer-events-none fixed inset-x-0 bottom-0 z-50">
       <div
+        ref={popover}
         className="pointer-events-auto fixed overflow-y-auto border border-subtle bg-raised p-3"
-        style={{ left, top: Math.min(top, viewportHeight - maxHeight - GAP), width, maxHeight }}
+        style={{ left, top, width, maxHeight }}
       >
         {children}
       </div>
