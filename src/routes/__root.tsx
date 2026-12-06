@@ -6,7 +6,7 @@ import { customStorageKey, parsePreference, resolvePreference } from '../lib/the
 import appCss from '../styles.css?url'
 
 const getTheme = createServerFn({ method: 'GET' }).handler(() => parsePreference(getCookie('theme-preference')))
-export const Route = createRootRoute({ beforeLoad: async () => ({ theme: await getTheme() }), head: () => ({ meta: [{ title: 'adv360 · Keymap editor for the Kinesis Advantage360 Pro' }, { name: 'description', content: 'Visually edit the ZMK keymap of a Kinesis Advantage360 Pro: layers, combos and macros. Sign in with GitHub to push changes to your config repo.' }], links: [{ rel: 'stylesheet', href: appCss }] }), component: Root })
+export const Route = createRootRoute({ beforeLoad: async () => ({ theme: await getTheme() }), head: () => ({ meta: [{ title: 'adv360 · Keymap editor for the Kinesis Advantage360 Pro' }, { name: 'description', content: 'Visually edit the ZMK keymap of a Kinesis Advantage360 Pro: layers, combos and macros. Sign in with GitHub to push changes to your config repo.' }], links: [{ rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }, { rel: 'icon', href: '/favicon.ico', sizes: '48x48' }, { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }, { rel: 'stylesheet', href: appCss }] }), component: Root })
 function Root() {
  const {theme}=Route.useRouteContext()
  const light=resolvePreference(theme,'light'), dark=resolvePreference(theme,'dark')
