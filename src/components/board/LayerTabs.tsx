@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { layerAccentOf } from './bindings'
 
 /** One way a layer is reached: a key, combo, or behaviour on another layer. */
@@ -48,11 +49,17 @@ interface MenuItem {
   run(): void
 }
 
-/** The open actions menu: the layer it belongs to and the position of its tab. */
+/** The open actions menu: the layer it belongs to, its tab position and where it is drawn. */
 interface OpenMenu {
   index: number
   at: number
+  /** Viewport pixels of the menu's top-left corner. */
+  x: number
+  y: number
 }
+
+/** Widest the menu gets, used to keep it inside the window. */
+const MENU_WIDTH = 176
 
 /** Focuses a menu item as soon as it mounts, so opening the menu lands on its first item. */
 function focusOnMount(node: HTMLButtonElement | null) {
@@ -82,15 +89,36 @@ export function LayerTabs({
   const [menu, setMenu] = useState<OpenMenu | null>(null)
   const last = layers.length - 1
 
-  // A pointer press anywhere outside the open menu closes it.
+  // A pointer press anywhere outside the open menu closes it, and so does moving the page under
+  // it, because the menu is fixed to the window rather than to the tab.
   useEffect(() => {
     if (menu === null) return undefined
     function closeOnPress(event: PointerEvent) {
       if (!menuRef.current?.contains(event.target as Node)) setMenu(null)
     }
+    const close = () => setMenu(null)
     document.addEventListener('pointerdown', closeOnPress)
-    return () => document.removeEventListener('pointerdown', closeOnPress)
+    window.addEventListener('resize', close)
+    window.addEventListener('scroll', close, true)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnPress)
+      window.removeEventListener('resize', close)
+      window.removeEventListener('scroll', close, true)
+    }
   }, [menu])
+
+  /** Where a menu for the tab at `at` opens: under the tab, or at the pointer when given. */
+  function menuSpot(layer: LayerTab, at: number, pointer?: { x: number; y: number }): OpenMenu {
+    const rect = buttons.current[at]?.getBoundingClientRect()
+    const left = pointer?.x ?? rect?.left ?? 0
+    const top = pointer?.y ?? rect?.bottom ?? 0
+    return {
+      index: layer.index,
+      at,
+      x: Math.max(4, Math.min(left, window.innerWidth - MENU_WIDTH - 4)),
+      y: top,
+    }
+  }
 
   /** The actions for a tab, with the same disabled rules as before. */
   function itemsFor(layer: LayerTab, at: number): MenuItem[] {
@@ -143,7 +171,7 @@ export function LayerTabs({
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       const layer = layers[at]
-      if (itemsFor(layer, at).length > 0) setMenu({ index: layer.index, at })
+      if (itemsFor(layer, at).length > 0) setMenu(menuSpot(layer, at))
       return
     }
     const targets: Record<string, number> = {
@@ -197,7 +225,7 @@ export function LayerTabs({
   }
 
   return (
-    <div className="flex w-full min-w-0 justify-center overflow-x-auto border-b border-subtle max-sm:justify-start">
+    <div className="flex w-full min-w-0 justify-center overflow-x-auto overflow-y-hidden border-b border-subtle pb-px max-sm:justify-start">
       <div className="flex min-w-max items-stretch">
         <div role="tablist" aria-label="Layers" className="flex flex-nowrap items-stretch">
           {layers.map((layer, at) => {
@@ -224,7 +252,7 @@ export function LayerTabs({
                   onContextMenu={(event: MouseEvent<HTMLButtonElement>) => {
                     if (itemsFor(layer, at).length === 0) return
                     event.preventDefault()
-                    setMenu({ index: layer.index, at })
+                    setMenu(menuSpot(layer, at, { x: event.clientX, y: event.clientY }))
                   }}
                   onKeyDown={(event) => handleKey(event, at)}
                   className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-[13px] whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
@@ -258,36 +286,40 @@ export function LayerTabs({
                     {layer.name} can’t be reached from another layer
                   </span>
                 ) : null}
-                {items.length > 0 ? (
-                  <div
-                    ref={menuRef}
-                    role="menu"
-                    aria-label={`${layer.name} actions`}
-                    onKeyDown={handleMenuKey}
-                    onBlur={(event) => {
-                      // Tabbing out of the menu closes it.
-                      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                        setMenu(null)
-                      }
-                    }}
-                    className="absolute top-full left-0 z-20 mt-1 flex min-w-40 flex-col border border-subtle bg-raised p-1"
-                  >
-                    {items.map((item, itemAt) => (
-                      <button
-                        key={item.key}
-                        ref={itemAt === firstEnabled ? focusOnMount : undefined}
-                        type="button"
-                        role="menuitem"
-                        disabled={item.disabled}
-                        onClick={() => choose(item.run)}
-                        className="px-3 py-1.5 text-left hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-40 disabled:hover:bg-transparent"
-                        style={item.danger ? { color: 'var(--status-error)' } : undefined}
+                {items.length > 0 && menu && typeof document !== 'undefined'
+                  ? createPortal(
+                      <div
+                        ref={menuRef}
+                        role="menu"
+                        aria-label={`${layer.name} actions`}
+                        onKeyDown={handleMenuKey}
+                        onBlur={(event) => {
+                          // Tabbing out of the menu closes it.
+                          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                            setMenu(null)
+                          }
+                        }}
+                        className="fixed z-50 flex flex-col border border-subtle bg-raised p-1"
+                        style={{ left: menu.x, top: menu.y, width: MENU_WIDTH }}
                       >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
+                        {items.map((item, itemAt) => (
+                          <button
+                            key={item.key}
+                            ref={itemAt === firstEnabled ? focusOnMount : undefined}
+                            type="button"
+                            role="menuitem"
+                            disabled={item.disabled}
+                            onClick={() => choose(item.run)}
+                            className="px-3 py-1.5 text-left hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-40 disabled:hover:bg-transparent"
+                            style={item.danger ? { color: 'var(--status-error)' } : undefined}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>,
+                      document.body,
+                    )
+                  : null}
               </div>
             )
           })}
