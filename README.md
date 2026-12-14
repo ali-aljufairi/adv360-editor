@@ -3,7 +3,11 @@
 A visual keymap editor for the Kinesis Advantage360 Pro (ZMK), built for
 [ali-aljufairi/Adv360-Pro-ZMK](https://github.com/ali-aljufairi/Adv360-Pro-ZMK).
 
-Status: early development. See [docs/PRODUCT.md](docs/PRODUCT.md).
+[Open the editor](https://adv360-editor.vercel.app) · [Product guide](docs/PRODUCT.md) · [Keycodes](docs/keycodes.md)
+
+## Local development
+
+Run `pnpm install` and `pnpm dev`, then open [localhost:3000](http://localhost:3000).
 
 ## Acknowledgements
 
@@ -15,7 +19,7 @@ Corporation and contributors) used for round-trip tests.
 
 ## Parser gate
 
-`pnpm install`, `pnpm test`, `pnpm typecheck`, and `pnpm build` run the local gate. The single route displays fixture layer names; Nitro and `vercel.json` configure a Vercel deployment without deploying it.
+Run `pnpm test`, `pnpm typecheck`, and `pnpm build` to check the editor before submitting changes.
 
 The browser-safe `src/lib/zmk` module exposes `tokenize(source, file?)`, `parse(source, file?)`, `serialize(cst)`, `resolve(files, entry)`, `validate(model)`, `loadPhysicalLayout(info, name?)`, `diff(before, after)`, and `createEditor(files, entry)`. A `ZmkEditor` exposes `model`, `setBinding(layerIndex, keyIndex, binding)`, `updateHoldTapProperty(name, property, value)`, `addMacro(rawNode, container?, file?)`, `updateMacro(name, rawNode)`, `removeMacro(name)`, `addCombo(rawNode)`, `updateCombo(name, rawNode)`, `removeCombo(name)`, `addLayer(rawNode)`, `removeLayer(index)`, `renameLayer(index, name)`, `serialize()` and `diff()`. Node add/update methods accept complete devicetree node text; property values include their devicetree delimiters. For an included fragment with no enclosing node, `addMacro` can append to an explicit existing file. Edits are applied immediately and spans are refreshed on the next model access.
 
