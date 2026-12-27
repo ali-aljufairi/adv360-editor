@@ -1,5 +1,5 @@
 import { useActiveProfile } from '../../lib/profile/active'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Board, type BatchCommand, type SelectModifier } from '../board/Board'
 import { ContextMenu, type ContextMenuItem } from '../board/ContextMenu'
 import { LayerTabs } from '../board/LayerTabs'
@@ -77,6 +77,9 @@ interface PickerTarget {
 /** Panels that can be docked beside the board. */
 type PanelName = 'behaviors' | 'settings' | 'build' | 'export' | 'shortcuts'
 
+/** The platform never changes while the page is open. */
+const subscribeToNothing = () => () => {}
+
 /**
  * Class for a top-bar toggle: text with an underline when active, never a fill.
  * @param active - Whether the panel or option is showing.
@@ -128,7 +131,12 @@ export function EditorPage() {
   const { activeProfile } = profileContext
   const { settings, setPlatform, updateNavigation } = useSettings()
   /** Command on a Mac, Control elsewhere: shortcuts and their labels follow this. */
-  const displayPlatform = resolvePlatform(settings.platform)
+  // The server cannot see the visitor's platform, so hydration starts from the same fixed value.
+  const displayPlatform = useSyncExternalStore(
+    subscribeToNothing,
+    () => resolvePlatform(settings.platform),
+    () => 'linux' as const,
+  )
   const theme = useTheme()
   const narrow = useNarrow()
   const { model, layout, issues, activeLayer, selectedKey, profile, files } = editor
