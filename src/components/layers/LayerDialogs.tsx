@@ -277,8 +277,8 @@ export function DeleteLayerDialog({
                     {reference.layer === null
                       ? 'Combo or behavior'
                       : (layerNames[reference.layer] ?? `Layer ${reference.layer}`)}
-                    {reference.key !== null ? ` · key ${reference.key}` : ''}
-                    {reference.text ? ` · ${reference.text}` : ''}
+                    {reference.key !== null ? `, key ${reference.key}` : ''}
+                    {reference.text ? `: ${reference.text}` : ''}
                   </div>
                   <div className="text-xs text-muted">{reference.reason}</div>
                 </li>

@@ -208,7 +208,7 @@ export function BuildPanel({
                 <span className="font-mono text-muted">{entry.sha.slice(0, 7)}</span>
                 <span className="text-muted">
                   {entry.author}
-                  {entry.date ? ` · ${new Date(entry.date).toLocaleString()}` : ''}
+                  {entry.date ? `, ${new Date(entry.date).toLocaleString()}` : ''}
                 </span>
                 {entry.sha === currentSha ? (
                   <span className="text-muted">Current</span>

@@ -234,13 +234,13 @@ export function labelVariants(
     width: (text.length * CHAR_EM * fontPx + 2 * padX + 2) / unit,
     height: (fontPx + 2 * padY + 2) / unit,
   })
-  const full = parts.note ? `${parts.label} · ${parts.note}` : parts.label
+  const full = parts.note ? `${parts.label} (${parts.note})` : parts.label
   return [sized('full', full), sized('label', parts.label), sized('glyph', GLYPH)]
 }
 
 /** Text a label shows at a detail level. The full level includes the note. */
 export function labelText(detail: LabelDetail, parts: { label: string; note?: string }): string {
-  if (detail === 'full') return parts.note ? `${parts.label} · ${parts.note}` : parts.label
+  if (detail === 'full') return parts.note ? `${parts.label} (${parts.note})` : parts.label
   if (detail === 'label') return parts.label
   return GLYPH
 }

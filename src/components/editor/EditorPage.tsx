@@ -33,7 +33,7 @@ import {
 import { defaultCommitMessage, useSync } from '../../lib/github-sync'
 import { BuildPanel } from '../github/BuildPanel'
 import { ExportDialog } from '../export/ExportDialog'
-import { AccountMenu, GitHubMark, SignInButton, SyncHeader } from '../github/SyncHeader'
+import { AccountMenu, SignInButton, SyncHeader } from '../github/SyncHeader'
 import { ProfileSelect } from '../github/ProfileSelect'
 import { syncErrorText } from '../github/errorText'
 import { useSettings } from '../../lib/settings/context'
@@ -83,7 +83,7 @@ type PanelName = 'behaviors' | 'settings' | 'build' | 'export' | 'shortcuts'
  * @returns The Tailwind class string.
  */
 function navButton(active: boolean): string {
-  return `border-b border-transparent px-1 py-1 text-sm ${
+  return `border-b px-1 py-1 text-sm ${
     active
       ? 'border-accent-primary text-primary'
       : 'border-transparent text-secondary hover:text-primary'
@@ -678,7 +678,7 @@ export function EditorPage() {
     <div className="grid h-dvh w-full min-w-0 grid-rows-[var(--app-header-height)_minmax(0,1fr)] overflow-hidden bg-canvas text-primary">
       <header
         inert={busy}
-        className="relative z-10 grid min-w-0 items-center gap-x-4 border-b border-subtle px-5 lg:grid-cols-[auto_minmax(0,1fr)_auto] sm:max-lg:grid-cols-[minmax(0,1fr)_auto] sm:max-lg:grid-rows-[1fr_32px] max-sm:grid-cols-[minmax(0,1fr)] max-sm:grid-rows-[40px_32px_1fr] max-sm:px-4"
+        className="relative z-10 grid min-w-0 items-center gap-x-4 border-b border-subtle px-5 lg:grid-cols-[auto_minmax(0,1fr)_auto] sm:max-lg:grid-cols-[minmax(0,1fr)_auto] sm:max-lg:grid-rows-[1fr_32px] max-sm:grid-cols-[minmax(0,1fr)] max-sm:grid-rows-[40px_auto_1fr] max-sm:px-4"
       >
         <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2.5 max-sm:gap-2">
           <span aria-hidden="true" className="flex h-4 shrink-0 items-end gap-[2px]">
@@ -761,7 +761,7 @@ export function EditorPage() {
             onClick={openThemePicker}
             title={theme.active.name}
             aria-label={`Theme: ${theme.active.name}`}
-            className="inline-flex max-w-32 items-center border-b border-transparent px-1 py-1 text-[13px] hover:text-primary max-sm:size-7 max-sm:justify-center"
+            className="inline-flex max-w-48 items-center border-b border-transparent px-1 py-1 text-sm text-secondary hover:text-primary max-sm:size-7 max-sm:justify-center"
           >
             <span className="truncate max-sm:hidden">{theme.active.name}</span>
             <span
@@ -782,7 +782,7 @@ export function EditorPage() {
             type="button"
             aria-pressed={combosOn}
             onClick={toggleCombos}
-            className={`px-1 py-1 text-[13px] hover:text-primary ${combosOn ? 'text-primary' : 'text-muted'}`}
+            className={navButton(combosOn)}
           >
             Combos
           </button>
@@ -810,7 +810,7 @@ export function EditorPage() {
               {editor.staleDraft ? (
                 <div
                   role="alert"
-                  className="my-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-l-2 border-accent-primary py-1 pl-3 text-sm"
+                  className="my-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-subtle pb-3 text-sm"
                 >
                   <p className="mr-auto text-secondary">
                     A saved draft from an earlier version of this keymap was found.
@@ -835,24 +835,14 @@ export function EditorPage() {
               {!sync.user && sync.phase !== 'loading' ? (
                 <section
                   aria-label="About this editor"
-                  className="mx-auto mt-8 flex w-full max-w-xl shrink-0 flex-col items-center gap-2 text-center max-sm:mt-6"
+                  className="mx-auto mt-6 flex w-full shrink-0 flex-col items-center gap-1 text-center max-sm:mt-4"
                 >
                   <h1 className="text-xl font-semibold tracking-tight text-balance text-primary max-sm:text-lg">
                     A visual keymap editor for the Kinesis Advantage360 Pro
                   </h1>
-                  <p className="text-sm leading-relaxed text-pretty text-secondary">
-                    Double-click any key to remap it, or explore layers, combos and macros. Nothing
-                    is saved until you sign in with GitHub: your changes carry over, and you push
-                    them to your own config repo, where GitHub Actions builds the firmware.
+                  <p className="text-sm text-pretty text-secondary">
+                    Double-click a key to remap it. Sign in to save your changes to GitHub.
                   </p>
-                  <button
-                    type="button"
-                    onClick={signIn}
-                    className="mt-2 inline-flex items-center gap-2 border border-accent-primary px-4 py-1.5 text-sm font-medium text-primary hover:bg-hover"
-                  >
-                    <GitHubMark />
-                    Sign in with GitHub
-                  </button>
                 </section>
               ) : null}
 
@@ -943,7 +933,7 @@ export function EditorPage() {
               branch={
                 sync.source?.branch.startsWith('editor/')
                   ? sync.source.branch
-                  : `New editor branch · ${activeProfile.branch} stays untouched`
+                  : `New editor branch, ${activeProfile.branch} stays untouched`
               }
             />
           ) : null}

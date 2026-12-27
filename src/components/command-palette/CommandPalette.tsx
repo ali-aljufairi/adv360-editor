@@ -177,7 +177,7 @@ function PalettePanel({ commands, onClose }: PalettePanelProps) {
         />
         {pending ? (
           <div role="status" style={confirmStyle}>
-            Discard all unsaved changes? Enter to confirm · Esc to cancel
+            Discard all unsaved changes? Press Enter to confirm or Esc to cancel.
           </div>
         ) : null}
         <div id={listId} role="listbox" aria-label="Commands" style={listStyle}>
@@ -301,10 +301,8 @@ const emptyStyle: CSSProperties = {
 const headingStyle: CSSProperties = {
   padding: '10px 14px 4px',
   color: 'var(--text-muted)',
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 600,
-  letterSpacing: '0.06em',
-  textTransform: 'uppercase',
 }
 
 const checkStyle: CSSProperties = {
@@ -334,14 +332,14 @@ const kbdStyle: CSSProperties = {
   lineHeight: '20px',
 }
 
-/** Row styling: the highlight is a 2px accent rule plus stronger text, never a filled block. */
+/** Row styling: the highlight is a quiet surface change plus stronger text colour. */
 function rowStyle(active: boolean, disabled: boolean): CSSProperties {
   return {
     display: 'flex',
     alignItems: 'center',
     gap: 10,
-    padding: '7px 14px 7px 12px',
-    borderLeft: `2px solid ${active ? 'var(--accent-primary)' : 'transparent'}`,
+    padding: '7px 14px',
+    background: active ? 'var(--surface-hover)' : 'transparent',
     color: disabled
       ? 'var(--text-muted)'
       : active
@@ -350,6 +348,5 @@ function rowStyle(active: boolean, disabled: boolean): CSSProperties {
     fontSize: 14,
     opacity: disabled ? 0.5 : 1,
     cursor: disabled ? 'default' : 'pointer',
-    fontWeight: active ? 600 : 400,
   }
 }

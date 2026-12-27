@@ -152,7 +152,7 @@ export function holdTapFormOf(behavior: Behavior): HoldTapForm {
 export function holdTapSummary(behavior: Behavior, usedCount: number): string {
   const form = holdTapFormOf(behavior)
   const term = form.tappingTermMs === undefined ? '—' : `${form.tappingTermMs} ms`
-  return `${term} · ${form.flavor} · used on ${usedCount} ${usedCount === 1 ? 'key' : 'keys'}`
+  return `${term}, ${form.flavor}, used on ${usedCount} ${usedCount === 1 ? 'key' : 'keys'}`
 }
 
 /** Only the hold-tap fields that changed, ready for `updateHoldTap`. */

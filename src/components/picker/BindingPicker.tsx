@@ -595,13 +595,13 @@ export function BindingPicker(props: BindingPickerProps) {
   }
 
   const preview = keycapParts(value, userKeycodes)
-  // Hold-taps (including custom ones such as `&tpf`) read better as "Tap 2 · Hold F2".
+  // Hold-taps (including custom ones such as `&tpf`) read better as "Tap 2, hold F2".
   const valueDraft = draftFromBinding(value, holdSpecs)
   const legend =
     valueDraft.mode === 'single'
       ? describeBinding(value, platform, userKeycodes)
-      : `Tap ${modGlyphs(valueDraft.mods)}${choiceLabel(valueDraft.tap, layers)} · ` +
-        `Hold ${choiceLabel(valueDraft.hold, layers)}`
+      : `Tap ${modGlyphs(valueDraft.mods)}${choiceLabel(valueDraft.tap, layers)}, ` +
+        `hold ${choiceLabel(valueDraft.hold, layers)}`
   const rawCode =
     value.behavior === '&kp' && value.params.length === 1 ? value.params[0] : formatBinding(value)
   const previewBinding = buildBinding(holdView, preferredNames)
@@ -762,7 +762,7 @@ export function BindingPicker(props: BindingPickerProps) {
             </label>
           </div>
           <p className="bp-preview-line" aria-live="polite">
-            <span>{`Tap: ${tapText} · Hold: ${holdText}`}</span>
+            <span>{`Tap ${tapText}, hold ${holdText}`}</span>
             {previewBinding ? (
               <code className="bp-preview-code">{formatBinding(previewBinding)}</code>
             ) : null}

@@ -194,7 +194,7 @@ export function ProblemsPanel({ issues, onJump }: ProblemsPanelProps) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setFilter(active ? null : severity)}
-                    className={`tabular-nums underline-offset-4 hover:underline ${countClass[severity]} ${active ? 'font-semibold underline' : ''}`}
+                    className={`tabular-nums underline-offset-4 hover:underline ${countClass[severity]} ${active ? 'underline' : ''}`}
                   >
                     {counts[severity]} {severityWord(severity, counts[severity])}
                   </button>
@@ -210,9 +210,7 @@ export function ProblemsPanel({ issues, onJump }: ProblemsPanelProps) {
             ) : (
               groups.map((group) => (
                 <div key={group.severity}>
-                  <h3 className="pb-1 pt-3 text-xs font-semibold tracking-wide text-muted uppercase">
-                    {group.label} · {group.issues.length}
-                  </h3>
+                  <h3 className="pb-1 pt-3 text-xs font-semibold text-muted">{group.label}</h3>
                   <ul className="flex flex-col">
                     {group.issues.map((item, index) => {
                       const location = describeLocation(item)

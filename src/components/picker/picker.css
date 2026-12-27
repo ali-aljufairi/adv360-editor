@@ -198,8 +198,6 @@
 .bp-slot-name {
   color: var(--bp-muted);
   font-size: 10px;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.06em;
 }
 
 .bp-slot-value {
@@ -225,9 +223,7 @@
   padding: 8px 10px 2px;
   color: var(--bp-muted);
   font-size: 11px;
-  font-variant-caps: all-small-caps;
   font-weight: 600;
-  letter-spacing: 0.08em;
 }
 
 .bp-row {

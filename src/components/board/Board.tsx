@@ -487,18 +487,7 @@ export function Board({
                 opacity: drawing.active ? 1 : 0.4,
               }}
             >
-              {detail === 'full' ? (
-                <>
-                  {drawing.label}
-                  {drawing.note ? (
-                    <em className="ml-1 font-bold not-italic" style={{ color: 'var(--arc-combo)' }}>
-                      · {drawing.note}
-                    </em>
-                  ) : null}
-                </>
-              ) : (
-                labelText(detail, drawing)
-              )}
+              {labelText(detail, drawing)}
             </span>
           )
         })}

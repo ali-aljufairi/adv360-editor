@@ -202,7 +202,7 @@ export function HoldTapEditor({ behavior, model, keys }: HoldTapEditorProps) {
           <ul className="flex flex-col gap-1 text-xs text-secondary">
             {uses.map((site) => (
               <li key={`${site.layer}:${site.key}`}>
-                {site.layer} · key {site.key}: <span className="font-mono">{site.text}</span>
+                {site.layer}, key {site.key}: <span className="font-mono">{site.text}</span>
               </li>
             ))}
           </ul>

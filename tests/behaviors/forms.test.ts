@@ -79,16 +79,14 @@ describe('hold-taps', () => {
         { ...behavior, properties: { ...behavior.properties, flavor: '"balanced"' } },
         19,
       ),
-    ).toBe('200 ms · balanced · used on 19 keys')
+    ).toBe('200 ms, balanced, used on 19 keys')
     const properties = { ...behavior.properties }
     delete properties.flavor
     expect(holdTapSummary({ ...behavior, properties }, 1)).toBe(
-      '200 ms · hold-preferred · used on 1 key',
+      '200 ms, hold-preferred, used on 1 key',
     )
     delete properties['tapping-term-ms']
-    expect(holdTapSummary({ ...behavior, properties }, 0)).toBe(
-      '— · hold-preferred · used on 0 keys',
-    )
+    expect(holdTapSummary({ ...behavior, properties }, 0)).toBe('—, hold-preferred, used on 0 keys')
   })
 
   it('writes only the fields that changed', () => {

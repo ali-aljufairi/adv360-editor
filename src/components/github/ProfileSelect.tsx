@@ -96,7 +96,7 @@ export function ProfileMenuList({
             role="menuitemradio"
             aria-checked={active}
             onClick={() => onChoose(profile.id)}
-            className={`px-3 py-1.5 text-left hover:text-primary ${active ? 'font-semibold text-primary' : 'text-secondary'}`}
+            className={`px-3 py-1.5 text-left hover:text-primary ${active ? 'text-primary underline underline-offset-4' : 'text-secondary'}`}
           >
             {profile.name}
           </button>

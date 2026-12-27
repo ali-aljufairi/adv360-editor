@@ -33,6 +33,11 @@
 
 @media (width < 40rem) {
   :root {
+    --app-header-height: 76px;
+  }
+
+  /* Phones get a status row only while there is an error or a newer version to act on. */
+  :root:has([data-header-notice]) {
     --app-header-height: 104px;
   }
 }
