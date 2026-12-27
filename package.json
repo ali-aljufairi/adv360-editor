@@ -6,11 +6,11 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "vite dev --port 3000",
-    "generate-routes": "vite build",
-    "build": "vite build",
-    "preview": "vite preview",
-    "test": "vitest run",
+    "dev": "vp dev --port 3000",
+    "generate-routes": "vp build",
+    "build": "vp build",
+    "preview": "vp preview",
+    "test": "vp test run",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "lint": "eslint .",
@@ -44,8 +44,9 @@
     "prettier": "^3.9.10",
     "typescript": "^6.0.2",
     "typescript-eslint": "^8.72.1",
-    "vite": "^8.0.0",
-    "vitest": "^5.1.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0",
+    "vitest": "5.1.2"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
