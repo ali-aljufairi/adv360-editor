@@ -188,7 +188,6 @@ export function NavigationSettings() {
                 padding: '6px 0',
                 color: selected ? text : muted,
                 fontSize: 13,
-                fontWeight: selected ? 600 : 400,
                 cursor: 'pointer',
               }}
             >

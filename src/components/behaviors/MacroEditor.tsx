@@ -132,7 +132,7 @@ function EditableMacro({ macro }: { macro: Behavior }) {
   return (
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-2 rounded-xs border border-subtle bg-canvas p-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">What it types</h3>
+        <h3 className="text-xs font-semibold text-muted">What it types</h3>
         <p className="text-sm">{macroPreview(steps, { tapMs, waitMs })}</p>
       </section>
 

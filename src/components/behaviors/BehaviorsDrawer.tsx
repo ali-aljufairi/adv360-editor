@@ -89,7 +89,7 @@ function Panel({ onClose }: { onClose(): void }) {
               role="tab"
               aria-selected={tab === entry.id}
               onClick={() => switchTab(entry.id)}
-              className={`border-b px-3 py-2 text-sm ${tab === entry.id ? 'border-accent-primary font-medium text-primary' : 'border-transparent text-secondary hover:text-primary'}`}
+              className={`border-b px-3 py-2 text-sm ${tab === entry.id ? 'border-accent-primary text-primary' : 'border-transparent text-secondary hover:text-primary'}`}
             >
               {entry.label}
             </button>
@@ -234,9 +234,9 @@ function ComboList({
             <button type="button" className={ROW} onClick={() => onPick(item.name)}>
               <span className="font-mono text-sm font-medium">{item.name}</span>
               <span className="text-xs text-muted">
-                keys {item.keyPositions.join(', ')} ·{' '}
+                Keys {item.keyPositions.join(', ')}:{' '}
                 {item.bindings.map((binding) => binding.text).join(' ')}
-                {conditionLabel(item.condition) ? ` · ${conditionLabel(item.condition)}` : ''}
+                {conditionLabel(item.condition) ? ` (${conditionLabel(item.condition)})` : ''}
               </span>
             </button>
           </li>

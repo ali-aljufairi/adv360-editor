@@ -130,7 +130,7 @@ export function CheatSheet({ scheme, custom, arrowsAlwaysOn, platform, onClose }
                 <td className="py-1.5 text-right font-mono text-xs text-primary">
                   {(bindings[action] ?? [])
                     .map((sequence) => describeSequence(sequence))
-                    .join(' · ') || '—'}
+                    .join(' or ') || '—'}
                 </td>
               </tr>
             ))}

@@ -76,7 +76,7 @@ export function describeLocation(issue: Issue): string {
   const parts: string[] = []
   if (issue.layer !== undefined) parts.push(`Layer ${issue.layer}`)
   if (issue.key !== undefined) parts.push(`key ${issue.key}`)
-  return parts.join(' · ')
+  return parts.join(', ')
 }
 
 /** The problems attached to one physical key on the shown layer. */

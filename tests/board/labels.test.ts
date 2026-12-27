@@ -165,7 +165,7 @@ describe('labelVariants', () => {
     )
     expect(full.width).toBeGreaterThan(label.width)
     expect(label.width).toBeGreaterThan(glyph.width)
-    expect(labelText('full', { label: '⋈ a', note: 'n' })).toBe('⋈ a · n')
+    expect(labelText('full', { label: '⋈ a', note: 'n' })).toBe('⋈ a (n)')
     expect(labelText('label', { label: '⋈ a', note: 'n' })).toBe('⋈ a')
     expect(labelText('glyph', { label: '⋈ a', note: 'n' })).toBe('⋈')
   })

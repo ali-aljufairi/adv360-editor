@@ -257,7 +257,7 @@ export function LayerTabs({
                   onKeyDown={(event) => handleKey(event, at)}
                   className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-[13px] whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                     selected
-                      ? 'font-semibold text-[var(--text-primary)]'
+                      ? 'text-[var(--text-primary)]'
                       : 'font-medium text-secondary hover:text-[var(--text-primary)]'
                   }`}
                   style={{ borderBottomColor: selected ? accent : 'transparent' }}

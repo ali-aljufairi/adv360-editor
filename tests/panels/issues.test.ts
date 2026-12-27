@@ -56,7 +56,7 @@ describe('countBySeverity', () => {
 
 describe('describeLocation', () => {
   it('describes layer and key when both are known', () => {
-    expect(describeLocation(issue({ layer: 2, key: 14 }))).toBe('Layer 2 · key 14')
+    expect(describeLocation(issue({ layer: 2, key: 14 }))).toBe('Layer 2, key 14')
   })
 
   it('describes only what is known and is empty otherwise', () => {

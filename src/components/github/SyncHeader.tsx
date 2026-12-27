@@ -47,7 +47,7 @@ export function SignInButton({ onSignIn }: { onSignIn(): void }) {
       type="button"
       onClick={onSignIn}
       title="Sign in with GitHub to push changes"
-      className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-1 py-1 text-sm text-secondary hover:text-primary max-sm:text-xs"
+      className="flex shrink-0 items-center gap-1.5 whitespace-nowrap border border-accent-primary px-2.5 py-1 text-sm text-primary hover:bg-hover max-sm:text-xs"
     >
       <GitHubMark />
       <span>Sign in with GitHub</span>
@@ -163,7 +163,8 @@ export function SyncHeader({
     <div
       role={(errorText && errorTone === 'error') || remoteChanged ? 'alert' : 'status'}
       aria-busy={checking || undefined}
-      className={`flex min-h-7 min-w-0 flex-1 items-center gap-2 text-xs whitespace-nowrap lg:justify-end ${tone} ${className}`}
+      data-header-notice={errorText || remoteChanged ? '' : undefined}
+      className={`flex min-h-7 max-sm:not-data-header-notice:hidden min-w-0 flex-1 items-center gap-2 text-xs whitespace-nowrap lg:justify-end ${tone} ${className}`}
     >
       {body}
     </div>
